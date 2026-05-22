@@ -96,7 +96,7 @@ function Player({
   const WALK_SPEED = 6;
   const SPRINT_SPEED = 12;
   const PLAYER_RADIUS = 0.6;
-  const BOUNCE_INTENSITY = 0.12; // Adjusted for better feel
+  const BOUNCE_INTENSITY = 0.15;
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -124,7 +124,7 @@ function Player({
     const dt = Math.min(delta, 0.1);
     const currentSpeed = keys.current['shift'] ? SPRINT_SPEED : WALK_SPEED;
     
-    // HUMAN-LIKE MOVEMENT: Direction vectors relative to camera, locked to ground plane
+    // --- [นี่คือส่วนของการคำนวณทิศทางการเดิน] ---
     const forward = new THREE.Vector3();
     camera.getWorldDirection(forward);
     forward.y = 0; 
@@ -146,7 +146,7 @@ function Player({
       let nextZ = groupRef.current.position.z + moveDir.z;
       const currentY = groupRef.current.position.y;
 
-      // STABLE COLLISION: Check against all obstacles
+      // ระบบ Collision Check
       for (const obj of obstacles) {
         if (obj.id === item.id) continue;
 
@@ -156,7 +156,6 @@ function Player({
         if (obj.type === 'building') {
           const halfSize = obj.scale;
           const height = obj.scale * 1.5;
-          // Only collide if we aren't standing on top
           if (currentY < height - 0.2) {
             if (
               Math.abs(nextX - obj.x) < halfSize + margin &&
@@ -174,7 +173,6 @@ function Player({
         }
 
         if (isColliding) {
-          // Push away slightly to prevent sticking
           const pushDir = new THREE.Vector3(
             groupRef.current.position.x - obj.x, 
             0, 
@@ -189,7 +187,7 @@ function Player({
       groupRef.current.position.x = nextX;
       groupRef.current.position.z = nextZ;
       
-      // PREVENT FLASHING: Only rotate model in Third Person view
+      // หมุนตัวเฉพาะในโหมดบุคคลที่สาม เพื่อป้องกันการกระพริบในโหมดบุคคลที่หนึ่ง
       if (viewMode === 'third') {
         const targetRotation = Math.atan2(moveDir.x, moveDir.z);
         groupRef.current.rotation.y = THREE.MathUtils.lerp(
@@ -200,7 +198,7 @@ function Player({
       }
     }
 
-    // GRAVITY & PLATFORM STANDING
+    // --- [ระบบแรงโน้มถ่วงและการกระโดด] ---
     let targetFloorY = 0;
     for (const obj of obstacles) {
       if (obj.type === 'building') {
@@ -233,7 +231,7 @@ function Player({
       isGrounded.current = false;
     }
 
-    // HIGH STABILITY CAMERA
+    // --- [ระบบติดตามกล้อง] ---
     if (controlsRef.current) {
       const headPos = new THREE.Vector3(
         groupRef.current.position.x,
@@ -242,9 +240,11 @@ function Player({
       );
       
       if (viewMode === 'first') {
-        controlsRef.current.target.copy(headPos); // Instant sync in FP
+        // ใน First Person ให้กล้องติดกับหัวทันที (Instant Sync) เพื่อความเสถียร
+        controlsRef.current.target.copy(headPos);
       } else {
-        controlsRef.current.target.lerp(headPos, 0.2); // Smooth follow in TP
+        // ใน Third Person ให้กล้องตามแบบนุ่มนวล
+        controlsRef.current.target.lerp(headPos, 0.2);
       }
     }
   });
