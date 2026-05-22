@@ -1,10 +1,10 @@
 
 "use client"
 
-import React, { useState, useEffect, Suspense, useRef, useMemo } from 'react';
+import React, { useState, useEffect, Suspense, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, PerspectiveCamera, Environment, ContactShadows, Float, Html } from '@react-three/drei';
-import { Bot, Move, MessageCircle, Zap } from 'lucide-react';
+import { Bot, Move, Zap } from 'lucide-react';
 import * as THREE from 'three';
 
 type MapItem = {
@@ -25,7 +25,7 @@ function Building({ item }: { item: MapItem }) {
         <meshStandardMaterial color={item.color} />
       </mesh>
       <Html position={[0, item.scale / 2 + 0.5, 0]} center>
-        <div className="bg-black/80 text-white px-2 py-1 rounded text-[10px] whitespace-nowrap font-bold">
+        <div className="bg-black/80 text-white px-2 py-1 rounded text-[10px] whitespace-nowrap font-bold pointer-events-none select-none">
           {item.name}
         </div>
       </Html>
@@ -33,7 +33,6 @@ function Building({ item }: { item: MapItem }) {
   );
 }
 
-// Visual component for avatars
 function AvatarModel({ color, name, isUser = false, yOffset = 0 }: { color: string, name: string, isUser?: boolean, yOffset?: number }) {
   return (
     <group position={[0, 1 + yOffset, 0]}>
@@ -59,22 +58,28 @@ function AvatarModel({ color, name, isUser = false, yOffset = 0 }: { color: stri
   );
 }
 
-// Component for the user-controlled avatar
 function Player({ item }: { item: MapItem }) {
   const groupRef = useRef<THREE.Group>(null);
   const keys = useRef<{ [key: string]: boolean }>({});
-  
-  // Physics states
   const velocity = useRef(new THREE.Vector3());
   const isGrounded = useRef(true);
-  const jumpForce = 0.15;
-  const gravity = 0.008;
+  
+  const JUMP_FORCE = 0.15;
+  const GRAVITY = 0.008;
+  const WALK_SPEED = 5;
+  const SPRINT_SPEED = 10;
 
   useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => { keys.current[e.key.toLowerCase()] = true; };
-    const handleKeyUp = (e: KeyboardEvent) => { keys.current[e.key.toLowerCase()] = false; };
+    const handleKeyDown = (e: KeyboardEvent) => {
+      keys.current[e.key.toLowerCase()] = true;
+    };
+    const handleKeyUp = (e: KeyboardEvent) => {
+      keys.current[e.key.toLowerCase()] = false;
+    };
+
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
+    
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
@@ -84,27 +89,37 @@ function Player({ item }: { item: MapItem }) {
   useFrame((state, delta) => {
     if (!groupRef.current) return;
 
-    const moveSpeed = keys.current['shift'] ? 0.2 : 0.1;
-    const direction = new THREE.Vector3();
+    const currentSpeed = keys.current['shift'] ? SPRINT_SPEED : WALK_SPEED;
+    const moveDir = new THREE.Vector3(0, 0, 0);
 
-    if (keys.current['w']) direction.z -= 1;
-    if (keys.current['s']) direction.z += 1;
-    if (keys.current['a']) direction.x -= 1;
-    if (keys.current['d']) direction.x += 1;
+    // คำนวณทิศทางการเคลื่อนที่
+    if (keys.current['w']) moveDir.z -= 1;
+    if (keys.current['s']) moveDir.z += 1;
+    if (keys.current['a']) moveDir.x -= 1;
+    if (keys.current['d']) moveDir.x += 1;
 
-    if (direction.length() > 0) {
-      direction.normalize().multiplyScalar(moveSpeed);
-      groupRef.current.position.add(direction);
+    if (moveDir.length() > 0) {
+      moveDir.normalize().multiplyScalar(currentSpeed * delta);
+      groupRef.current.position.x += moveDir.x;
+      groupRef.current.position.z += moveDir.z;
+      
+      // หมุนตัวละครตามทิศทางที่เดิน
+      const targetRotation = Math.atan2(moveDir.x, moveDir.z);
+      groupRef.current.rotation.y = THREE.MathUtils.lerp(
+        groupRef.current.rotation.y,
+        targetRotation,
+        0.15
+      );
     }
 
-    // Jump logic
+    // ระบบกระโดด
     if (keys.current[' '] && isGrounded.current) {
-      velocity.current.y = jumpForce;
+      velocity.current.y = JUMP_FORCE;
       isGrounded.current = false;
     }
 
     if (!isGrounded.current) {
-      velocity.current.y -= gravity;
+      velocity.current.y -= GRAVITY;
       groupRef.current.position.y += velocity.current.y;
 
       if (groupRef.current.position.y <= 0) {
@@ -136,7 +151,7 @@ function Robot({ item }: { item: MapItem }) {
         </mesh>
       </Float>
       <Html position={[0, 1.2, 0]} center>
-        <div className="bg-white border-2 border-primary/20 text-foreground px-2 py-0.5 rounded text-[10px] font-mono font-bold flex items-center gap-1 shadow-md">
+        <div className="bg-white border-2 border-primary/20 text-foreground px-2 py-0.5 rounded text-[10px] font-mono font-bold flex items-center gap-1 shadow-md pointer-events-none select-none">
           <Bot className="w-3 h-3 text-primary" />
           {item.name}
         </div>
@@ -149,7 +164,7 @@ export function MapViewport() {
   const [mounted, setMounted] = useState(false);
   const [items] = useState<MapItem[]>([
     { id: '1', type: 'building', x: -10, z: -10, scale: 3, name: 'Main HQ', color: '#6d28d9' },
-    { id: '2', type: 'avatar', x: 2, z: 2, scale: 1, name: 'You (John)', color: '#7c3aed' },
+    { id: '2', type: 'avatar', x: 0, z: 0, scale: 1, name: 'You (John)', color: '#7c3aed' },
     { id: '3', type: 'robot', x: 5, z: -5, scale: 1.2, name: 'Helper Bot', color: '#ffffff' },
     { id: '4', type: 'avatar', x: -3, z: 4, scale: 1, name: 'Ami', color: '#db2777' },
     { id: '5', type: 'building', x: 12, z: 12, scale: 4, name: 'Social Hub', color: '#4f46e5' },
@@ -178,29 +193,33 @@ export function MapViewport() {
         </div>
       }>
         <Canvas shadows>
-          <PerspectiveCamera makeDefault position={[20, 20, 20]} fov={50} />
+          <PerspectiveCamera makeDefault position={[15, 15, 15]} fov={50} />
           <OrbitControls 
             enableDamping 
             dampingFactor={0.05}
             minDistance={5}
-            maxDistance={50}
+            maxDistance={40}
             maxPolarAngle={Math.PI / 2.1} 
           />
           
-          <ambientLight intensity={0.5} />
-          <spotLight position={[10, 10, 10]} angle={0.15} penumbra={1} intensity={1} castShadow />
-          <pointLight position={[-10, -10, -10]} intensity={0.5} />
+          <ambientLight intensity={0.7} />
+          <directionalLight 
+            position={[10, 20, 10]} 
+            intensity={1.2} 
+            castShadow 
+            shadow-mapSize={[1024, 1024]}
+          />
           
           <Environment preset="city" />
 
-          {/* Grid Ground */}
+          {/* Ground */}
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
             <planeGeometry args={[100, 100]} />
-            <meshStandardMaterial color="#f3f4f6" />
+            <meshStandardMaterial color="#f0f0f0" />
           </mesh>
           <gridHelper args={[100, 50, "#c4b5d6", "#e5e7eb"]} position={[0, 0, 0]} />
 
-          {/* World Objects */}
+          {/* Objects */}
           {items.map((item) => {
             if (item.id === '2') return <Player key={item.id} item={item} />;
             if (item.type === 'building') return <Building key={item.id} item={item} />;
@@ -213,39 +232,35 @@ export function MapViewport() {
         </Canvas>
       </Suspense>
 
-      {/* Control Instructions */}
+      {/* Control Instructions Overlay */}
       <div className="absolute bottom-4 left-4 flex flex-col gap-2 pointer-events-none">
-        <div className="bg-white/90 backdrop-blur-md border rounded-2xl p-4 shadow-xl flex flex-col gap-2 pointer-events-auto">
+        <div className="bg-card/90 backdrop-blur-md border rounded-2xl p-4 shadow-xl flex flex-col gap-2 pointer-events-auto">
           <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest border-b pb-1 mb-1">Avatar Controls</div>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-1">
-            <div className="flex items-center gap-2 text-xs font-medium">
-              <kbd className="bg-muted px-1.5 py-0.5 rounded border text-[10px] min-w-[20px] text-center">W</kbd>
-              <kbd className="bg-muted px-1.5 py-0.5 rounded border text-[10px] min-w-[20px] text-center">A</kbd>
-              <kbd className="bg-muted px-1.5 py-0.5 rounded border text-[10px] min-w-[20px] text-center">S</kbd>
-              <kbd className="bg-muted px-1.5 py-0.5 rounded border text-[10px] min-w-[20px] text-center">D</kbd>
+          <div className="grid grid-cols-2 gap-x-6 gap-y-2">
+            <div className="flex items-center gap-2 text-[11px] font-medium">
+              <div className="flex gap-1">
+                <kbd className="bg-muted px-1.5 py-0.5 rounded border shadow-sm text-[10px] min-w-[20px] text-center">W</kbd>
+                <kbd className="bg-muted px-1.5 py-0.5 rounded border shadow-sm text-[10px] min-w-[20px] text-center">A</kbd>
+                <kbd className="bg-muted px-1.5 py-0.5 rounded border shadow-sm text-[10px] min-w-[20px] text-center">S</kbd>
+                <kbd className="bg-muted px-1.5 py-0.5 rounded border shadow-sm text-[10px] min-w-[20px] text-center">D</kbd>
+              </div>
               <span className="text-muted-foreground">Move</span>
             </div>
-            <div className="flex items-center gap-2 text-xs font-medium">
-              <kbd className="bg-muted px-4 py-0.5 rounded border text-[10px] text-center">Space</kbd>
+            <div className="flex items-center gap-2 text-[11px] font-medium">
+              <kbd className="bg-muted px-4 py-0.5 rounded border shadow-sm text-[10px] text-center">Space</kbd>
               <span className="text-muted-foreground">Jump</span>
             </div>
-            <div className="flex items-center gap-2 text-xs font-medium">
-              <kbd className="bg-muted px-1.5 py-0.5 rounded border text-[10px] text-center">Shift</kbd>
-              <Zap className="w-3 h-3 text-yellow-500" />
+            <div className="flex items-center gap-2 text-[11px] font-medium">
+              <kbd className="bg-muted px-1.5 py-0.5 rounded border shadow-sm text-[10px] text-center">Shift</kbd>
+              <Zap className="w-3 h-3 text-yellow-500 fill-yellow-500" />
               <span className="text-muted-foreground">Sprint</span>
             </div>
-            <div className="flex items-center gap-2 text-xs font-medium">
+            <div className="flex items-center gap-2 text-[11px] font-medium">
               <Move className="w-3 h-3 text-blue-500" />
-              <span className="text-muted-foreground">Look Around</span>
+              <span className="text-muted-foreground">Right-Click + Drag to Rotate Camera</span>
             </div>
           </div>
         </div>
-      </div>
-
-      {/* Grid Coordinates helper */}
-      <div className="absolute bottom-4 right-4 bg-white/80 backdrop-blur-md border rounded-xl px-3 py-1 text-[10px] font-mono text-muted-foreground uppercase flex items-center gap-2 shadow-lg">
-        <Move className="w-3 h-3" />
-        X: 1,204 | Y: 8,421 | Z: 12.5
       </div>
     </div>
   );
