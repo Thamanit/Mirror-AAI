@@ -37,21 +37,19 @@ function AvatarModel({
   color, 
   name, 
   isUser = false, 
-  yOffset = 0, 
   visible = true,
   onDoubleClick 
 }: { 
   color: string, 
   name: string, 
   isUser?: boolean, 
-  yOffset?: number,
   visible?: boolean,
   onDoubleClick?: () => void
 }) {
   if (!visible) return null;
 
   return (
-    <group position={[0, 1 + yOffset, 0]} onDoubleClick={onDoubleClick}>
+    <group position={[0, 1, 0]} onDoubleClick={onDoubleClick}>
       <Float speed={isUser ? 0 : 2} rotationIntensity={isUser ? 0 : 0.5} floatIntensity={isUser ? 0 : 1}>
         <mesh castShadow>
           <capsuleGeometry args={[0.4, 0.8, 4, 16]} />
@@ -93,12 +91,12 @@ function Player({
   const velocity = useRef(new THREE.Vector3());
   const isGrounded = useRef(true);
   
-  const JUMP_FORCE = 0.25;
+  const JUMP_FORCE = 0.28;
   const GRAVITY = 0.012;
-  const WALK_SPEED = 6;
-  const SPRINT_SPEED = 12;
+  const WALK_SPEED = 7;
+  const SPRINT_SPEED = 14;
   const PLAYER_RADIUS = 0.6;
-  const BOUNCE_INTENSITY = 0.15;
+  const BOUNCE_INTENSITY = 0.2;
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -125,23 +123,21 @@ function Player({
 
     const currentSpeed = keys.current['shift'] ? SPRINT_SPEED : WALK_SPEED;
     
-    // Calculate movement relative to camera
+    // 1. Calculate Camera-Relative Movement Vectors
     const forward = new THREE.Vector3();
     const right = new THREE.Vector3();
     
-    // Get camera looking direction
     camera.getWorldDirection(forward);
     forward.y = 0;
     forward.normalize();
     
-    // Calculate right vector (camera right is perpendicular to forward and up)
-    right.crossVectors(forward, camera.up).normalize();
+    right.crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
 
     const moveDir = new THREE.Vector3(0, 0, 0);
     if (keys.current['w'] || keys.current['arrowup']) moveDir.add(forward);
     if (keys.current['s'] || keys.current['arrowdown']) moveDir.sub(forward);
-    if (keys.current['a'] || keys.current['arrowleft']) moveDir.sub(right); // Use sub for left
-    if (keys.current['d'] || keys.current['arrowright']) moveDir.add(right); // Use add for right
+    if (keys.current['a'] || keys.current['arrowleft']) moveDir.sub(right);
+    if (keys.current['d'] || keys.current['arrowright']) moveDir.add(right);
 
     if (moveDir.length() > 0) {
       moveDir.normalize().multiplyScalar(currentSpeed * delta);
@@ -153,6 +149,7 @@ function Player({
       let canMoveX = true;
       let canMoveZ = true;
 
+      // 2. Collision Detection & Response
       for (const obj of obstacles) {
         if (obj.id === item.id) continue;
 
@@ -189,6 +186,7 @@ function Player({
         }
 
         if (isColliding) {
+          // Bounce/Push back slightly to avoid getting stuck
           groupRef.current.position.x += pushDir.x * BOUNCE_INTENSITY;
           groupRef.current.position.z += pushDir.z * BOUNCE_INTENSITY;
         }
@@ -197,7 +195,7 @@ function Player({
       if (canMoveX) groupRef.current.position.x = nextX;
       if (canMoveZ) groupRef.current.position.z = nextZ;
       
-      // Update character rotation in Third Person only
+      // Update character rotation (only in 3rd person)
       if (viewMode === 'third') {
         const targetRotation = Math.atan2(moveDir.x, moveDir.z);
         groupRef.current.rotation.y = THREE.MathUtils.lerp(
@@ -208,7 +206,7 @@ function Player({
       }
     }
 
-    // Gravity and Landing logic
+    // 3. Gravity, Jumping & Platforms
     let targetFloorY = 0;
     for (const obj of obstacles) {
       if (obj.type === 'building') {
@@ -241,19 +239,19 @@ function Player({
       isGrounded.current = false;
     }
 
-    // View Mode Camera Tracking
+    // 4. Camera View Mode Handling
     if (controlsRef.current) {
       const headPos = new THREE.Vector3(
         groupRef.current.position.x,
-        groupRef.current.position.y + 1.8,
+        groupRef.current.position.y + 1.8, // Head height
         groupRef.current.position.z
       );
       
       if (viewMode === 'first') {
-        // In first person, target is exactly where the head is
+        // Stick target exactly to head
         controlsRef.current.target.copy(headPos);
       } else {
-        // In third person, target follows player smoothly
+        // Smoothly follow
         controlsRef.current.target.lerp(headPos, 0.1);
       }
     }
@@ -356,6 +354,7 @@ export function MapViewport() {
           
           <Environment preset="city" />
 
+          {/* Floor */}
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
             <planeGeometry args={[200, 200]} />
             <meshStandardMaterial color="#f0f0f0" />
@@ -383,6 +382,7 @@ export function MapViewport() {
         </Canvas>
       </Suspense>
 
+      {/* Control Instruction UI */}
       <div className="absolute bottom-4 left-4 flex flex-col gap-2 pointer-events-none">
         <div className="bg-card/90 backdrop-blur-md border rounded-2xl p-4 shadow-xl flex flex-col gap-2 pointer-events-auto">
           <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest border-b pb-1 mb-1">Avatar Controls</div>
