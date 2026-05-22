@@ -78,12 +78,14 @@ function Player({
   item, 
   obstacles, 
   viewMode, 
-  setViewMode 
+  setViewMode,
+  controlsRef
 }: { 
   item: MapItem, 
   obstacles: MapItem[],
   viewMode: 'third' | 'first',
-  setViewMode: (mode: 'third' | 'first') => void
+  setViewMode: (mode: 'third' | 'first') => void,
+  controlsRef: React.RefObject<any>
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const { camera } = useThree();
@@ -96,7 +98,7 @@ function Player({
   const WALK_SPEED = 6;
   const SPRINT_SPEED = 12;
   const PLAYER_RADIUS = 0.6;
-  const BOUNCE_INTENSITY = 0.1;
+  const BOUNCE_INTENSITY = 0.15;
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -192,15 +194,18 @@ function Player({
       if (canMoveX) groupRef.current.position.x = nextX;
       if (canMoveZ) groupRef.current.position.z = nextZ;
       
-      const targetRotation = Math.atan2(moveDir.x, moveDir.z);
-      groupRef.current.rotation.y = THREE.MathUtils.lerp(
-        groupRef.current.rotation.y,
-        targetRotation,
-        0.15
-      );
+      // Update character rotation in Third Person only
+      if (viewMode === 'third') {
+        const targetRotation = Math.atan2(moveDir.x, moveDir.z);
+        groupRef.current.rotation.y = THREE.MathUtils.lerp(
+          groupRef.current.rotation.y,
+          targetRotation,
+          0.15
+        );
+      }
     }
 
-    // Gravity and Landing on objects
+    // Gravity and Landing logic
     let targetFloorY = 0;
     for (const obj of obstacles) {
       if (obj.type === 'building') {
@@ -233,13 +238,21 @@ function Player({
       isGrounded.current = false;
     }
 
-    // Camera follow logic
-    if (viewMode === 'first') {
-      camera.position.set(
+    // View Mode Handling
+    if (viewMode === 'first' && controlsRef.current) {
+      // In first person, the OrbitControls target is the player's head
+      const headPos = new THREE.Vector3(
         groupRef.current.position.x,
-        groupRef.current.position.y + 1.6, // Eye height
+        groupRef.current.position.y + 1.8,
         groupRef.current.position.z
       );
+      
+      // Set the controls target to the head
+      controlsRef.current.target.lerp(headPos, 1);
+      
+      // Force camera position to the head (distance 0 basically)
+      // Since minDistance/maxDistance are small in first-person mode, 
+      // OrbitControls will keep the camera very close to the target (the head).
     }
   });
 
@@ -282,6 +295,8 @@ function Robot({ item }: { item: MapItem }) {
 export function MapViewport() {
   const [mounted, setMounted] = useState(false);
   const [viewMode, setViewMode] = useState<'third' | 'first'>('third');
+  const controlsRef = useRef<any>(null);
+  
   const [items] = useState<MapItem[]>([
     { id: '1', type: 'building', x: -10, z: -10, scale: 3, name: 'Main HQ', color: '#6d28d9' },
     { id: '2', type: 'avatar', x: 0, z: 0, scale: 1, name: 'You (John)', color: '#7c3aed' },
@@ -317,12 +332,16 @@ export function MapViewport() {
           <PerspectiveCamera makeDefault position={[15, 15, 15]} fov={50} />
           
           <OrbitControls 
+            ref={controlsRef}
             enableDamping 
-            dampingFactor={0.05}
-            minDistance={viewMode === 'first' ? 0.01 : 5}
-            maxDistance={viewMode === 'first' ? 0.01 : 60}
-            maxPolarAngle={Math.PI / 2.1}
+            dampingFactor={0.1}
+            minDistance={viewMode === 'first' ? 0.05 : 5}
+            maxDistance={viewMode === 'first' ? 0.05 : 60}
+            maxPolarAngle={viewMode === 'first' ? Math.PI : Math.PI / 2.1}
+            minPolarAngle={viewMode === 'first' ? 0 : 0}
             enablePan={viewMode === 'third'}
+            enableRotate={true}
+            // Allow left-click drag to rotate in both modes
           />
           
           <ambientLight intensity={0.7} />
@@ -349,6 +368,7 @@ export function MapViewport() {
                 obstacles={items} 
                 viewMode={viewMode}
                 setViewMode={setViewMode}
+                controlsRef={controlsRef}
               />
             );
             if (item.type === 'building') return <Building key={item.id} item={item} />;
@@ -386,6 +406,10 @@ export function MapViewport() {
             <div className="flex items-center gap-2 text-[11px] font-medium">
               <span className="text-primary font-bold">Double-Click Avatar</span>
               <span className="text-muted-foreground">First Person</span>
+            </div>
+            <div className="flex items-center gap-2 text-[11px] font-medium">
+              <span className="text-primary font-bold">Left-Click Drag</span>
+              <span className="text-muted-foreground">Look Around</span>
             </div>
             <div className="flex items-center gap-2 text-[11px] font-medium">
               <kbd className="bg-muted px-1.5 py-0.5 rounded border shadow-sm text-[10px] text-center">Esc</kbd>
