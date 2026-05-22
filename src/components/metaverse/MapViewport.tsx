@@ -96,12 +96,12 @@ function Player({
   const WALK_SPEED = 7;
   const SPRINT_SPEED = 14;
   const PLAYER_RADIUS = 0.6;
-  const BOUNCE_INTENSITY = 0.15; // Slightly reduced to prevent jitter
+  const BOUNCE_INTENSITY = 0.12;
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       keys.current[e.key.toLowerCase()] = true;
-      if (e.key === 'Escape' && viewMode === 'first') {
+      if (e.key === 'escape' && viewMode === 'first') {
         setViewMode('third');
       }
     };
@@ -121,9 +121,11 @@ function Player({
   useFrame((state, delta) => {
     if (!groupRef.current) return;
 
+    // Ensure delta is capped to avoid physics explosions during frame drops
+    const dt = Math.min(delta, 0.1);
     const currentSpeed = keys.current['shift'] ? SPRINT_SPEED : WALK_SPEED;
     
-    // 1. Calculate Camera-Relative Movement
+    // 1. Calculate Direction Vectors Relative to Camera
     const forward = new THREE.Vector3();
     const right = new THREE.Vector3();
     
@@ -140,16 +142,16 @@ function Player({
     if (keys.current['d'] || keys.current['arrowright']) moveDir.add(right);
 
     if (moveDir.length() > 0) {
-      moveDir.normalize().multiplyScalar(currentSpeed * delta);
+      moveDir.normalize().multiplyScalar(currentSpeed * dt);
       
       const nextX = groupRef.current.position.x + moveDir.x;
       const nextZ = groupRef.current.position.z + moveDir.z;
       const currentY = groupRef.current.position.y;
 
+      // Simple Collision check
       let canMoveX = true;
       let canMoveZ = true;
 
-      // Collision Detection
       for (const obj of obstacles) {
         if (obj.id === item.id) continue;
 
@@ -194,14 +196,13 @@ function Player({
       if (canMoveX) groupRef.current.position.x = nextX;
       if (canMoveZ) groupRef.current.position.z = nextZ;
       
-      // Update character rotation ONLY in 3rd person to prevent flickering in 1st person
-      // This solves the "flickering" when strafing/moving backwards in FP mode
+      // Update character rotation ONLY in 3rd person to prevent jitter in 1st person
       if (viewMode === 'third') {
         const targetRotation = Math.atan2(moveDir.x, moveDir.z);
         groupRef.current.rotation.y = THREE.MathUtils.lerp(
           groupRef.current.rotation.y,
           targetRotation,
-          0.1 // Softer rotation speed
+          0.1
         );
       }
     }
@@ -248,10 +249,10 @@ function Player({
       );
       
       if (viewMode === 'first') {
-        // Direct copy for maximum stability in first person
+        // Instant sync in first person mode to prevent jitter/flashing
         controlsRef.current.target.copy(headPos);
       } else {
-        // Lerp for cinematic feel in third person
+        // Smoother follow in third person
         controlsRef.current.target.lerp(headPos, 0.2);
       }
     }
