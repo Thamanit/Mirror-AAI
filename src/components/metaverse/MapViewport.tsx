@@ -19,12 +19,12 @@ type MapItem = {
 
 function Building({ item }: { item: MapItem }) {
   return (
-    <group position={[item.x, item.scale / 2, item.z]}>
+    <group position={[item.x, (item.scale * 1.5) / 2, item.z]}>
       <mesh castShadow receiveShadow>
-        <boxGeometry args={[2 * item.scale, item.scale, 2 * item.scale]} />
+        <boxGeometry args={[item.scale * 2, item.scale * 1.5, item.scale * 2]} />
         <meshStandardMaterial color={item.color} />
       </mesh>
-      <Html position={[0, item.scale / 2 + 0.5, 0]} center>
+      <Html position={[0, (item.scale * 1.5) / 2 + 0.5, 0]} center>
         <div className="bg-black/80 text-white px-2 py-1 rounded text-[10px] whitespace-nowrap font-bold pointer-events-none select-none">
           {item.name}
         </div>
@@ -69,7 +69,8 @@ function Player({ item, obstacles }: { item: MapItem, obstacles: MapItem[] }) {
   const GRAVITY = 0.012;
   const WALK_SPEED = 6;
   const SPRINT_SPEED = 12;
-  const PLAYER_RADIUS = 0.6; // Slightly larger radius for smoother collision
+  const PLAYER_RADIUS = 0.6;
+  const BOUNCE_INTENSITY = 0.08; // แรงที่ผลักตัวละครออกเมื่อชน
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -93,18 +94,16 @@ function Player({ item, obstacles }: { item: MapItem, obstacles: MapItem[] }) {
 
     const currentSpeed = keys.current['shift'] ? SPRINT_SPEED : WALK_SPEED;
     
+    // คำนวณทิศทางการเดินตามมุมกล้อง
     const forward = new THREE.Vector3();
     const right = new THREE.Vector3();
-    
     camera.getWorldDirection(forward);
     forward.y = 0;
     forward.normalize();
-    
     right.crossVectors(camera.up, forward);
     right.normalize();
 
     const moveDir = new THREE.Vector3(0, 0, 0);
-
     if (keys.current['w'] || keys.current['arrowup']) moveDir.add(forward);
     if (keys.current['s'] || keys.current['arrowdown']) moveDir.sub(forward);
     if (keys.current['a'] || keys.current['arrowleft']) moveDir.add(right);
@@ -120,39 +119,54 @@ function Player({ item, obstacles }: { item: MapItem, obstacles: MapItem[] }) {
       let canMoveX = true;
       let canMoveZ = true;
 
+      // ตรวจสอบการชนกับวัตถุทุกอย่าง (Buildings, Avatars, Robots)
       for (const obj of obstacles) {
-        if (obj.type === 'building' && obj.id !== item.id) {
+        if (obj.id === item.id) continue;
+
+        let isColliding = false;
+        let pushDir = new THREE.Vector3();
+
+        if (obj.type === 'building') {
           const halfSize = obj.scale;
+          const height = obj.scale * 1.5;
           const margin = PLAYER_RADIUS;
           
-          if (currentY < obj.scale - 0.2) {
-            // Check X axis collision
+          if (currentY < height - 0.2) {
             if (
               Math.abs(nextX - obj.x) < halfSize + margin &&
-              Math.abs(groupRef.current.position.z - obj.z) < halfSize + margin
-            ) {
-              canMoveX = false;
-              // Add a subtle bounce away from the object
-              const pushDir = groupRef.current.position.x > obj.x ? 1 : -1;
-              groupRef.current.position.x += pushDir * 0.05;
-            }
-            // Check Z axis collision
-            if (
-              Math.abs(groupRef.current.position.x - obj.x) < halfSize + margin &&
               Math.abs(nextZ - obj.z) < halfSize + margin
             ) {
+              isColliding = true;
+              pushDir.set(groupRef.current.position.x - obj.x, 0, groupRef.current.position.z - obj.z).normalize();
+              canMoveX = false;
               canMoveZ = false;
-              // Add a subtle bounce away from the object
-              const pushDir = groupRef.current.position.z > obj.z ? 1 : -1;
-              groupRef.current.position.z += pushDir * 0.05;
             }
           }
+        } else {
+          // การชนกับ Avatar หรือ Robot (ใช้ทรงกระบอก/วงกลม)
+          const objRadius = obj.type === 'robot' ? 0.8 : 0.6;
+          const dist = Math.sqrt((nextX - obj.x) ** 2 + (nextZ - obj.z) ** 2);
+          const minDist = objRadius + PLAYER_RADIUS;
+
+          if (dist < minDist && Math.abs(currentY - 0) < 2) {
+            isColliding = true;
+            pushDir.set(groupRef.current.position.x - obj.x, 0, groupRef.current.position.z - obj.z).normalize();
+            canMoveX = false;
+            canMoveZ = false;
+          }
+        }
+
+        // ถ้าชน ให้เพิ่มแรงดีดออกเล็กน้อย ไม่ให้ติด
+        if (isColliding) {
+          groupRef.current.position.x += pushDir.x * BOUNCE_INTENSITY;
+          groupRef.current.position.z += pushDir.z * BOUNCE_INTENSITY;
         }
       }
 
       if (canMoveX) groupRef.current.position.x = nextX;
       if (canMoveZ) groupRef.current.position.z = nextZ;
       
+      // หมุนตัวละครตามทิศทางการเดิน
       const targetRotation = Math.atan2(moveDir.x, moveDir.z);
       groupRef.current.rotation.y = THREE.MathUtils.lerp(
         groupRef.current.rotation.y,
@@ -161,16 +175,18 @@ function Player({ item, obstacles }: { item: MapItem, obstacles: MapItem[] }) {
       );
     }
 
+    // ระบบยืนบนวัตถุ (Gravity & Floor height)
     let targetFloorY = 0;
     for (const obj of obstacles) {
       if (obj.type === 'building') {
         const halfSize = obj.scale;
+        const height = obj.scale * 1.5;
         if (
           Math.abs(groupRef.current.position.x - obj.x) < halfSize &&
           Math.abs(groupRef.current.position.z - obj.z) < halfSize
         ) {
-          if (groupRef.current.position.y >= obj.scale - 0.3) {
-            targetFloorY = obj.scale;
+          if (groupRef.current.position.y >= height - 0.3) {
+            targetFloorY = height;
           }
         }
       }
