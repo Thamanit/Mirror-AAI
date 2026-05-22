@@ -2,7 +2,7 @@
 "use client"
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Send, Mic, MicOff, Users, Smile, Hash, MessageCircle, Minus, Maximize2 } from 'lucide-react';
+import { Send, Mic, MicOff, Users, Smile, Hash, MessageCircle, Minus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -28,7 +28,7 @@ export function ChatSystem() {
 
   useEffect(() => {
     setMounted(true);
-    // Initialize messages on the client only to avoid hydration mismatch
+    // Initialize messages strictly on the client after mounting
     setMessages([
       { id: '1', sender: 'OmniVerse Bot', text: 'Welcome to the metaverse! Upload models or chat with friends.', timestamp: new Date(), isAI: true },
       { id: '2', sender: 'Ami', text: 'Hey, look at my new building!', timestamp: new Date() },
@@ -64,7 +64,7 @@ export function ChatSystem() {
     }
   };
 
-  // Avoid rendering dynamic content during hydration
+  // Crucial: Return null on server and initial client render to prevent hydration mismatch
   if (!mounted) {
     return null;
   }

@@ -1,11 +1,10 @@
 
 "use client"
 
-import React, { useState, Suspense } from 'react';
+import React, { useState, useEffect, Suspense } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { OrbitControls, PerspectiveCamera, Environment, ContactShadows, Float, Text, Html } from '@react-three/drei';
-import { Box, Home, User, Bot, Move, MessageCircle } from 'lucide-react';
-import { cn } from '@/lib/utils';
+import { OrbitControls, PerspectiveCamera, Environment, ContactShadows, Float, Html } from '@react-three/drei';
+import { Bot, Move, MessageCircle } from 'lucide-react';
 
 type MapItem = {
   id: string;
@@ -82,6 +81,7 @@ function Robot({ item }: { item: MapItem }) {
 }
 
 export function MapViewport() {
+  const [mounted, setMounted] = useState(false);
   const [items] = useState<MapItem[]>([
     { id: '1', type: 'building', x: -10, z: -10, scale: 3, name: 'Main HQ', color: '#6d28d9' },
     { id: '2', type: 'avatar', x: 2, z: 2, scale: 1, name: 'You (John)', color: '#7c3aed' },
@@ -89,6 +89,18 @@ export function MapViewport() {
     { id: '4', type: 'avatar', x: -3, z: 4, scale: 1, name: 'Ami', color: '#db2777' },
     { id: '5', type: 'building', x: 12, z: 12, scale: 4, name: 'Social Hub', color: '#4f46e5' },
   ]);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
+  if (!mounted) {
+    return (
+      <div className="w-full h-full bg-[#E8E1F0] flex items-center justify-center">
+         <p className="font-headline font-bold text-primary">Loading Environment...</p>
+      </div>
+    );
+  }
 
   return (
     <div className="w-full h-full relative bg-[#E8E1F0]">
