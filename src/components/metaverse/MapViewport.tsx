@@ -96,7 +96,7 @@ function Player({
   const WALK_SPEED = 6;
   const SPRINT_SPEED = 12;
   const PLAYER_RADIUS = 0.6;
-  const BOUNCE_INTENSITY = 0.08;
+  const BOUNCE_INTENSITY = 0.12; // Adjusted for better feel
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -124,10 +124,10 @@ function Player({
     const dt = Math.min(delta, 0.1);
     const currentSpeed = keys.current['shift'] ? SPRINT_SPEED : WALK_SPEED;
     
-    // Calculate direction vectors relative to camera (Human-like movement)
+    // HUMAN-LIKE MOVEMENT: Direction vectors relative to camera, locked to ground plane
     const forward = new THREE.Vector3();
     camera.getWorldDirection(forward);
-    forward.y = 0; // Lock to ground plane
+    forward.y = 0; 
     forward.normalize();
     
     const right = new THREE.Vector3();
@@ -146,48 +146,50 @@ function Player({
       let nextZ = groupRef.current.position.z + moveDir.z;
       const currentY = groupRef.current.position.y;
 
-      // Collision Detection with Improved Sliding Physics
+      // STABLE COLLISION: Check against all obstacles
       for (const obj of obstacles) {
         if (obj.id === item.id) continue;
 
         let isColliding = false;
-        let objX = obj.x;
-        let objZ = obj.z;
-        let margin = PLAYER_RADIUS;
+        const margin = PLAYER_RADIUS;
 
         if (obj.type === 'building') {
           const halfSize = obj.scale;
           const height = obj.scale * 1.5;
+          // Only collide if we aren't standing on top
           if (currentY < height - 0.2) {
             if (
-              Math.abs(nextX - objX) < halfSize + margin &&
-              Math.abs(nextZ - objZ) < halfSize + margin
+              Math.abs(nextX - obj.x) < halfSize + margin &&
+              Math.abs(nextZ - obj.z) < halfSize + margin
             ) {
               isColliding = true;
             }
           }
         } else {
           const objRadius = obj.type === 'robot' ? 0.7 : 0.5;
-          const dist = Math.sqrt((nextX - objX) ** 2 + (nextZ - objZ) ** 2);
+          const dist = Math.sqrt((nextX - obj.x) ** 2 + (nextZ - obj.z) ** 2);
           if (dist < objRadius + margin) {
             isColliding = true;
           }
         }
 
         if (isColliding) {
-          const pushDir = new THREE.Vector3(groupRef.current.position.x - objX, 0, groupRef.current.position.z - objZ).normalize();
-          nextX += pushDir.x * BOUNCE_INTENSITY;
-          nextZ += pushDir.z * BOUNCE_INTENSITY;
-          // Friction/Sliding: if still hitting, stay at current position
-          nextX = groupRef.current.position.x;
-          nextZ = groupRef.current.position.z;
+          // Push away slightly to prevent sticking
+          const pushDir = new THREE.Vector3(
+            groupRef.current.position.x - obj.x, 
+            0, 
+            groupRef.current.position.z - obj.z
+          ).normalize();
+          
+          nextX = groupRef.current.position.x + pushDir.x * BOUNCE_INTENSITY;
+          nextZ = groupRef.current.position.z + pushDir.z * BOUNCE_INTENSITY;
         }
       }
 
       groupRef.current.position.x = nextX;
       groupRef.current.position.z = nextZ;
       
-      // Rotate character model ONLY in 3rd person to prevent flickering in First Person
+      // PREVENT FLASHING: Only rotate model in Third Person view
       if (viewMode === 'third') {
         const targetRotation = Math.atan2(moveDir.x, moveDir.z);
         groupRef.current.rotation.y = THREE.MathUtils.lerp(
@@ -198,7 +200,7 @@ function Player({
       }
     }
 
-    // Gravity and Grounding logic
+    // GRAVITY & PLATFORM STANDING
     let targetFloorY = 0;
     for (const obj of obstacles) {
       if (obj.type === 'building') {
@@ -231,7 +233,7 @@ function Player({
       isGrounded.current = false;
     }
 
-    // High-Stability Camera Follow
+    // HIGH STABILITY CAMERA
     if (controlsRef.current) {
       const headPos = new THREE.Vector3(
         groupRef.current.position.x,
@@ -240,11 +242,9 @@ function Player({
       );
       
       if (viewMode === 'first') {
-        // Use instant copy in first person to prevent any jittering
-        controlsRef.current.target.copy(headPos);
+        controlsRef.current.target.copy(headPos); // Instant sync in FP
       } else {
-        // Smooth interpolation for third person follow
-        controlsRef.current.target.lerp(headPos, 0.2);
+        controlsRef.current.target.lerp(headPos, 0.2); // Smooth follow in TP
       }
     }
   });
