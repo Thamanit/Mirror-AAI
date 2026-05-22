@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect, Suspense, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls, PerspectiveCamera, Environment, ContactShadows, Float, Html } from '@react-three/drei';
+import { OrbitControls, PerspectiveCamera, Environment, ContactShadows, Float, Html, PointerLockControls } from '@react-three/drei';
 import { Bot, Move, Zap } from 'lucide-react';
 import * as THREE from 'three';
 
@@ -33,9 +33,25 @@ function Building({ item }: { item: MapItem }) {
   );
 }
 
-function AvatarModel({ color, name, isUser = false, yOffset = 0 }: { color: string, name: string, isUser?: boolean, yOffset?: number }) {
+function AvatarModel({ 
+  color, 
+  name, 
+  isUser = false, 
+  yOffset = 0, 
+  visible = true,
+  onDoubleClick 
+}: { 
+  color: string, 
+  name: string, 
+  isUser?: boolean, 
+  yOffset?: number,
+  visible?: boolean,
+  onDoubleClick?: () => void
+}) {
+  if (!visible) return null;
+
   return (
-    <group position={[0, 1 + yOffset, 0]}>
+    <group position={[0, 1 + yOffset, 0]} onDoubleClick={onDoubleClick}>
       <Float speed={isUser ? 0 : 2} rotationIntensity={isUser ? 0 : 0.5} floatIntensity={isUser ? 0 : 1}>
         <mesh castShadow>
           <capsuleGeometry args={[0.4, 0.8, 4, 16]} />
@@ -58,7 +74,17 @@ function AvatarModel({ color, name, isUser = false, yOffset = 0 }: { color: stri
   );
 }
 
-function Player({ item, obstacles }: { item: MapItem, obstacles: MapItem[] }) {
+function Player({ 
+  item, 
+  obstacles, 
+  viewMode, 
+  setViewMode 
+}: { 
+  item: MapItem, 
+  obstacles: MapItem[],
+  viewMode: 'third' | 'first',
+  setViewMode: (mode: 'third' | 'first') => void
+}) {
   const groupRef = useRef<THREE.Group>(null);
   const { camera } = useThree();
   const keys = useRef<{ [key: string]: boolean }>({});
@@ -70,7 +96,7 @@ function Player({ item, obstacles }: { item: MapItem, obstacles: MapItem[] }) {
   const WALK_SPEED = 6;
   const SPRINT_SPEED = 12;
   const PLAYER_RADIUS = 0.6;
-  const BOUNCE_INTENSITY = 0.08; // แรงที่ผลักตัวละครออกเมื่อชน
+  const BOUNCE_INTENSITY = 0.08;
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -94,7 +120,6 @@ function Player({ item, obstacles }: { item: MapItem, obstacles: MapItem[] }) {
 
     const currentSpeed = keys.current['shift'] ? SPRINT_SPEED : WALK_SPEED;
     
-    // คำนวณทิศทางการเดินตามมุมกล้อง
     const forward = new THREE.Vector3();
     const right = new THREE.Vector3();
     camera.getWorldDirection(forward);
@@ -119,7 +144,6 @@ function Player({ item, obstacles }: { item: MapItem, obstacles: MapItem[] }) {
       let canMoveX = true;
       let canMoveZ = true;
 
-      // ตรวจสอบการชนกับวัตถุทุกอย่าง (Buildings, Avatars, Robots)
       for (const obj of obstacles) {
         if (obj.id === item.id) continue;
 
@@ -143,7 +167,6 @@ function Player({ item, obstacles }: { item: MapItem, obstacles: MapItem[] }) {
             }
           }
         } else {
-          // การชนกับ Avatar หรือ Robot (ใช้ทรงกระบอก/วงกลม)
           const objRadius = obj.type === 'robot' ? 0.8 : 0.6;
           const dist = Math.sqrt((nextX - obj.x) ** 2 + (nextZ - obj.z) ** 2);
           const minDist = objRadius + PLAYER_RADIUS;
@@ -156,7 +179,6 @@ function Player({ item, obstacles }: { item: MapItem, obstacles: MapItem[] }) {
           }
         }
 
-        // ถ้าชน ให้เพิ่มแรงดีดออกเล็กน้อย ไม่ให้ติด
         if (isColliding) {
           groupRef.current.position.x += pushDir.x * BOUNCE_INTENSITY;
           groupRef.current.position.z += pushDir.z * BOUNCE_INTENSITY;
@@ -166,7 +188,6 @@ function Player({ item, obstacles }: { item: MapItem, obstacles: MapItem[] }) {
       if (canMoveX) groupRef.current.position.x = nextX;
       if (canMoveZ) groupRef.current.position.z = nextZ;
       
-      // หมุนตัวละครตามทิศทางการเดิน
       const targetRotation = Math.atan2(moveDir.x, moveDir.z);
       groupRef.current.rotation.y = THREE.MathUtils.lerp(
         groupRef.current.rotation.y,
@@ -175,7 +196,6 @@ function Player({ item, obstacles }: { item: MapItem, obstacles: MapItem[] }) {
       );
     }
 
-    // ระบบยืนบนวัตถุ (Gravity & Floor height)
     let targetFloorY = 0;
     for (const obj of obstacles) {
       if (obj.type === 'building') {
@@ -207,11 +227,25 @@ function Player({ item, obstacles }: { item: MapItem, obstacles: MapItem[] }) {
     } else {
       isGrounded.current = false;
     }
+
+    if (viewMode === 'first' && groupRef.current) {
+      camera.position.set(
+        groupRef.current.position.x,
+        groupRef.current.position.y + 1.6,
+        groupRef.current.position.z
+      );
+    }
   });
 
   return (
     <group ref={groupRef} position={[item.x, 0, item.z]}>
-      <AvatarModel color={item.color} name={item.name} isUser={true} />
+      <AvatarModel 
+        color={item.color} 
+        name={item.name} 
+        isUser={true} 
+        visible={viewMode === 'third'}
+        onDoubleClick={() => setViewMode('first')}
+      />
     </group>
   );
 }
@@ -241,6 +275,7 @@ function Robot({ item }: { item: MapItem }) {
 
 export function MapViewport() {
   const [mounted, setMounted] = useState(false);
+  const [viewMode, setViewMode] = useState<'third' | 'first'>('third');
   const [items] = useState<MapItem[]>([
     { id: '1', type: 'building', x: -10, z: -10, scale: 3, name: 'Main HQ', color: '#6d28d9' },
     { id: '2', type: 'avatar', x: 0, z: 0, scale: 1, name: 'You (John)', color: '#7c3aed' },
@@ -274,13 +309,18 @@ export function MapViewport() {
       }>
         <Canvas shadows>
           <PerspectiveCamera makeDefault position={[15, 15, 15]} fov={50} />
-          <OrbitControls 
-            enableDamping 
-            dampingFactor={0.05}
-            minDistance={5}
-            maxDistance={60}
-            maxPolarAngle={Math.PI / 2.1} 
-          />
+          
+          {viewMode === 'third' ? (
+            <OrbitControls 
+              enableDamping 
+              dampingFactor={0.05}
+              minDistance={5}
+              maxDistance={60}
+              maxPolarAngle={Math.PI / 2.1} 
+            />
+          ) : (
+            <PointerLockControls onUnlock={() => setViewMode('third')} />
+          )}
           
           <ambientLight intensity={0.7} />
           <directionalLight 
@@ -299,7 +339,15 @@ export function MapViewport() {
           <gridHelper args={[200, 100, "#c4b5d6", "#e5e7eb"]} position={[0, 0, 0]} />
 
           {items.map((item) => {
-            if (item.id === '2') return <Player key={item.id} item={item} obstacles={items} />;
+            if (item.id === '2') return (
+              <Player 
+                key={item.id} 
+                item={item} 
+                obstacles={items} 
+                viewMode={viewMode}
+                setViewMode={setViewMode}
+              />
+            );
             if (item.type === 'building') return <Building key={item.id} item={item} />;
             if (item.type === 'avatar') return <group key={item.id} position={[item.x, 0, item.z]}><AvatarModel color={item.color} name={item.name} /></group>;
             if (item.type === 'robot') return <Robot key={item.id} item={item} />;
@@ -321,11 +369,11 @@ export function MapViewport() {
                 <kbd className="bg-muted px-1.5 py-0.5 rounded border shadow-sm text-[10px] min-w-[20px] text-center">S</kbd>
                 <kbd className="bg-muted px-1.5 py-0.5 rounded border shadow-sm text-[10px] min-w-[20px] text-center">D</kbd>
               </div>
-              <span className="text-muted-foreground">Move (Camera Based)</span>
+              <span className="text-muted-foreground">Move</span>
             </div>
             <div className="flex items-center gap-2 text-[11px] font-medium">
               <kbd className="bg-muted px-4 py-0.5 rounded border shadow-sm text-[10px] text-center">Space</kbd>
-              <span className="text-muted-foreground">Jump / Climb</span>
+              <span className="text-muted-foreground">Jump</span>
             </div>
             <div className="flex items-center gap-2 text-[11px] font-medium">
               <kbd className="bg-muted px-1.5 py-0.5 rounded border shadow-sm text-[10px] text-center">Shift</kbd>
@@ -333,8 +381,12 @@ export function MapViewport() {
               <span className="text-muted-foreground">Sprint</span>
             </div>
             <div className="flex items-center gap-2 text-[11px] font-medium">
-              <Move className="w-3 h-3 text-blue-500" />
-              <span className="text-muted-foreground">Right-Click + Drag to Rotate Camera</span>
+              <span className="text-primary font-bold">Double-Click Avatar</span>
+              <span className="text-muted-foreground">First Person</span>
+            </div>
+            <div className="flex items-center gap-2 text-[11px] font-medium">
+              <kbd className="bg-muted px-1.5 py-0.5 rounded border shadow-sm text-[10px] text-center">Esc</kbd>
+              <span className="text-muted-foreground">Exit First Person</span>
             </div>
           </div>
         </div>
