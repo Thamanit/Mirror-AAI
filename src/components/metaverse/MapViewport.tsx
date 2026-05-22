@@ -91,12 +91,12 @@ function Player({
   const velocity = useRef(new THREE.Vector3());
   const isGrounded = useRef(true);
   
-  const JUMP_FORCE = 0.28;
-  const GRAVITY = 0.012;
-  const WALK_SPEED = 7;
-  const SPRINT_SPEED = 14;
-  const PLAYER_RADIUS = 0.6;
-  const BOUNCE_INTENSITY = 0.12;
+  const JUMP_FORCE = 0.25;
+  const GRAVITY = 0.01;
+  const WALK_SPEED = 6;
+  const SPRINT_SPEED = 12;
+  const PLAYER_RADIUS = 0.5;
+  const BOUNCE_INTENSITY = 0.05;
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -121,14 +121,14 @@ function Player({
   useFrame((state, delta) => {
     if (!groupRef.current) return;
 
-    // Ensure delta is capped to avoid physics explosions during frame drops
     const dt = Math.min(delta, 0.1);
     const currentSpeed = keys.current['shift'] ? SPRINT_SPEED : WALK_SPEED;
     
-    // 1. Calculate Direction Vectors Relative to Camera
+    // Calculate Direction Vectors Relative to Camera (Human-like movement)
     const forward = new THREE.Vector3();
     const right = new THREE.Vector3();
     
+    // Project camera direction onto horizontal plane (Y=0) to keep walk stable
     camera.getWorldDirection(forward);
     forward.y = 0;
     forward.normalize();
@@ -144,19 +144,13 @@ function Player({
     if (moveDir.length() > 0) {
       moveDir.normalize().multiplyScalar(currentSpeed * dt);
       
-      const nextX = groupRef.current.position.x + moveDir.x;
-      const nextZ = groupRef.current.position.z + moveDir.z;
+      let nextX = groupRef.current.position.x + moveDir.x;
+      let nextZ = groupRef.current.position.z + moveDir.z;
       const currentY = groupRef.current.position.y;
 
-      // Simple Collision check
-      let canMoveX = true;
-      let canMoveZ = true;
-
+      // Collision Detection with Sliding Physics
       for (const obj of obstacles) {
         if (obj.id === item.id) continue;
-
-        let isColliding = false;
-        let pushDir = new THREE.Vector3();
 
         if (obj.type === 'building') {
           const halfSize = obj.scale;
@@ -168,35 +162,34 @@ function Player({
               Math.abs(nextX - obj.x) < halfSize + margin &&
               Math.abs(nextZ - obj.z) < halfSize + margin
             ) {
-              isColliding = true;
-              pushDir.set(groupRef.current.position.x - obj.x, 0, groupRef.current.position.z - obj.z).normalize();
-              canMoveX = false;
-              canMoveZ = false;
+              // Sliding logic: if hitting a wall, push back slightly
+              const pushDir = new THREE.Vector3(groupRef.current.position.x - obj.x, 0, groupRef.current.position.z - obj.z).normalize();
+              nextX += pushDir.x * BOUNCE_INTENSITY;
+              nextZ += pushDir.z * BOUNCE_INTENSITY;
+              // Reset movement on that axis if collision is too deep
+              if (Math.abs(nextX - obj.x) < halfSize + margin * 0.5) nextX = groupRef.current.position.x;
+              if (Math.abs(nextZ - obj.z) < halfSize + margin * 0.5) nextZ = groupRef.current.position.z;
             }
           }
         } else {
-          const objRadius = obj.type === 'robot' ? 0.8 : 0.6;
+          // Circular collision for robots/avatars
+          const objRadius = obj.type === 'robot' ? 0.7 : 0.5;
           const dist = Math.sqrt((nextX - obj.x) ** 2 + (nextZ - obj.z) ** 2);
           const minDist = objRadius + PLAYER_RADIUS;
 
           if (dist < minDist && Math.abs(currentY - 0) < 2) {
-            isColliding = true;
-            pushDir.set(groupRef.current.position.x - obj.x, 0, groupRef.current.position.z - obj.z).normalize();
-            canMoveX = false;
-            canMoveZ = false;
+            const pushDir = new THREE.Vector3(groupRef.current.position.x - obj.x, 0, groupRef.current.position.z - obj.z).normalize();
+            nextX += pushDir.x * BOUNCE_INTENSITY;
+            nextZ += pushDir.z * BOUNCE_INTENSITY;
           }
-        }
-
-        if (isColliding) {
-          groupRef.current.position.x += pushDir.x * BOUNCE_INTENSITY;
-          groupRef.current.position.z += pushDir.z * BOUNCE_INTENSITY;
         }
       }
 
-      if (canMoveX) groupRef.current.position.x = nextX;
-      if (canMoveZ) groupRef.current.position.z = nextZ;
+      groupRef.current.position.x = nextX;
+      groupRef.current.position.z = nextZ;
       
-      // Update character rotation ONLY in 3rd person to prevent jitter in 1st person
+      // Rotate character model ONLY in 3rd person to face movement direction
+      // This prevents the "flickering" in 1st person view
       if (viewMode === 'third') {
         const targetRotation = Math.atan2(moveDir.x, moveDir.z);
         groupRef.current.rotation.y = THREE.MathUtils.lerp(
@@ -207,7 +200,7 @@ function Player({
       }
     }
 
-    // Gravity logic
+    // Gravity and Grounding logic
     let targetFloorY = 0;
     for (const obj of obstacles) {
       if (obj.type === 'building') {
@@ -240,7 +233,7 @@ function Player({
       isGrounded.current = false;
     }
 
-    // Camera View Mode Handling
+    // High-Stability Camera Follow
     if (controlsRef.current) {
       const headPos = new THREE.Vector3(
         groupRef.current.position.x,
@@ -249,11 +242,11 @@ function Player({
       );
       
       if (viewMode === 'first') {
-        // Instant sync in first person mode to prevent jitter/flashing
+        // Instant sync in first person mode to prevent flickering/jitter
         controlsRef.current.target.copy(headPos);
       } else {
-        // Smoother follow in third person
-        controlsRef.current.target.lerp(headPos, 0.2);
+        // Smooth interpolation for third person following
+        controlsRef.current.target.lerp(headPos, 0.15);
       }
     }
   });
