@@ -1,3 +1,4 @@
+
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { MetaverseSidebar } from '@/components/metaverse/MetaverseSidebar';
 import { MapViewport } from '@/components/metaverse/MapViewport';
@@ -33,9 +34,9 @@ export default function MetaversePage() {
               </div>
             </div>
 
-            {/* Bottom Floating UI: Chat and Friend Interaction */}
-            <div className="absolute bottom-6 left-6 right-6 flex gap-6 items-end pointer-events-none">
-              <div className="flex-1 pointer-events-auto">
+            {/* Bottom Right UI: Floating Chat */}
+            <div className="absolute bottom-6 right-6 flex flex-col items-end gap-4 pointer-events-none">
+              <div className="pointer-events-auto">
                  <ChatSystem />
               </div>
             </div>

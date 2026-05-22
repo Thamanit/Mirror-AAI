@@ -1,12 +1,14 @@
+
 "use client"
 
 import React, { useState, useEffect, useRef } from 'react';
-import { Send, Mic, MicOff, Users, Smile, Hash, MessageCircle } from 'lucide-react';
+import { Send, Mic, MicOff, Users, Smile, Hash, MessageCircle, Minus, Maximize2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { chatWithAIRobot } from '@/ai/flows/chat-with-ai-robot-flow';
+import { cn } from '@/lib/utils';
 
 type Message = {
   id: string;
@@ -17,6 +19,7 @@ type Message = {
 };
 
 export function ChatSystem() {
+  const [isMinimized, setIsMinimized] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
     { id: '1', sender: 'OmniVerse Bot', text: 'Welcome to the metaverse! Upload models or chat with friends.', timestamp: new Date(), isAI: true },
     { id: '2', sender: 'Ami', text: 'Hey, look at my new building!', timestamp: new Date() },
@@ -29,7 +32,7 @@ export function ChatSystem() {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages]);
+  }, [messages, isMinimized]);
 
   const handleSend = async () => {
     if (!input.trim()) return;
@@ -38,7 +41,6 @@ export function ChatSystem() {
     setMessages(prev => [...prev, userMsg]);
     setInput('');
 
-    // If message starts with @Robot, trigger AI response
     if (input.toLowerCase().startsWith('@robot')) {
       const response = await chatWithAIRobot({
         message: input.replace('@robot', '').trim(),
@@ -55,33 +57,58 @@ export function ChatSystem() {
     }
   };
 
+  if (isMinimized) {
+    return (
+      <Button 
+        onClick={() => setIsMinimized(false)}
+        className="w-14 h-14 rounded-full shadow-2xl bg-primary hover:bg-primary/90 text-primary-foreground flex items-center justify-center transition-all hover:scale-110 active:scale-95"
+      >
+        <div className="relative">
+          <MessageCircle className="w-7 h-7" />
+          <span className="absolute -top-1 -right-1 w-3 h-3 bg-red-500 border-2 border-primary rounded-full" />
+        </div>
+      </Button>
+    );
+  }
+
   return (
-    <div className="w-full md:w-[450px] bg-card/95 backdrop-blur-xl border-2 rounded-3xl shadow-2xl overflow-hidden flex flex-col h-[400px]">
+    <div className="w-full md:w-[450px] bg-card/95 backdrop-blur-xl border-2 rounded-3xl shadow-2xl overflow-hidden flex flex-col h-[450px] transition-all animate-in slide-in-from-bottom-4">
       <div className="p-4 border-b flex items-center justify-between bg-primary/5">
         <div className="flex items-center gap-3">
-          <MessageCircle className="w-5 h-5 text-primary" />
+          <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
+            <MessageCircle className="w-4 h-4 text-primary" />
+          </div>
           <h4 className="font-bold font-headline">Meta Chat</h4>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-1">
           <Button 
             variant="ghost" 
             size="icon" 
             onClick={() => setIsMicOn(!isMicOn)}
-            className={isMicOn ? "text-green-500 bg-green-50" : "text-muted-foreground"}
+            className={cn("h-8 w-8 rounded-lg", isMicOn ? "text-green-500 bg-green-50" : "text-muted-foreground")}
           >
             {isMicOn ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
           </Button>
-          <Button variant="ghost" size="icon">
+          <Button variant="ghost" size="icon" className="h-8 w-8 rounded-lg text-muted-foreground">
             <Users className="w-4 h-4" />
+          </Button>
+          <div className="w-px h-4 bg-border mx-1" />
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            onClick={() => setIsMinimized(true)}
+            className="h-8 w-8 rounded-lg text-muted-foreground hover:bg-muted"
+          >
+            <Minus className="w-4 h-4" />
           </Button>
         </div>
       </div>
 
       <Tabs defaultValue="public" className="flex-1 flex flex-col overflow-hidden">
         <div className="px-4 pt-2">
-          <TabsList className="w-full bg-muted/50">
-            <TabsTrigger value="public" className="flex-1 gap-2"><Hash className="w-3 h-3" /> Public</TabsTrigger>
-            <TabsTrigger value="friends" className="flex-1 gap-2"><Users className="w-3 h-3" /> Friends</TabsTrigger>
+          <TabsList className="w-full bg-muted/50 h-9 p-1 rounded-xl">
+            <TabsTrigger value="public" className="flex-1 gap-2 rounded-lg text-xs"><Hash className="w-3 h-3" /> Public</TabsTrigger>
+            <TabsTrigger value="friends" className="flex-1 gap-2 rounded-lg text-xs"><Users className="w-3 h-3" /> Friends</TabsTrigger>
           </TabsList>
         </div>
 
@@ -96,12 +123,12 @@ export function ChatSystem() {
                     </span>
                     <span className="text-[10px] text-muted-foreground/50">{msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                   </div>
-                  <div className={`px-4 py-2 rounded-2xl max-w-[85%] text-sm ${
+                  <div className={`px-4 py-2 rounded-2xl max-w-[85%] text-sm shadow-sm ${
                     msg.sender === 'You' 
                       ? 'bg-primary text-primary-foreground rounded-tr-none' 
                       : msg.isAI 
-                        ? 'bg-secondary/10 border border-secondary text-foreground rounded-tl-none font-medium italic'
-                        : 'bg-muted text-foreground rounded-tl-none'
+                        ? 'bg-secondary/10 border border-secondary/20 text-foreground rounded-tl-none font-medium italic'
+                        : 'bg-muted/80 text-foreground rounded-tl-none'
                   }`}>
                     {msg.text}
                   </div>
@@ -110,23 +137,26 @@ export function ChatSystem() {
             </div>
           </ScrollArea>
         </TabsContent>
+        <TabsContent value="friends" className="flex-1 flex items-center justify-center text-muted-foreground text-sm">
+          No active friend chats
+        </TabsContent>
       </Tabs>
 
-      <div className="p-4 border-t bg-card">
+      <div className="p-4 border-t bg-card/50">
         <div className="flex gap-2">
           <div className="relative flex-1">
             <Input 
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-              placeholder="Type @Robot to chat with AI..." 
-              className="pr-10 bg-muted/50 border-none rounded-xl h-11"
+              placeholder="Type @Robot to chat..." 
+              className="pr-10 bg-background border shadow-inner rounded-xl h-11 focus-visible:ring-primary"
             />
-            <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground h-8 w-8">
+            <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground h-8 w-8 hover:bg-transparent">
               <Smile className="w-4 h-4" />
             </Button>
           </div>
-          <Button onClick={handleSend} className="bg-primary text-white rounded-xl h-11 w-11 p-0">
+          <Button onClick={handleSend} className="bg-primary hover:bg-primary/90 text-white rounded-xl h-11 w-11 p-0 shadow-lg shadow-primary/20 transition-transform active:scale-90">
             <Send className="w-4 h-4" />
           </Button>
         </div>
