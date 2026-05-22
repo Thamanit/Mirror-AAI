@@ -3,7 +3,7 @@
 
 import React, { useState, useEffect, Suspense, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { OrbitControls, PerspectiveCamera, Environment, ContactShadows, Float, Html, PointerLockControls } from '@react-three/drei';
+import { OrbitControls, PerspectiveCamera, Environment, ContactShadows, Float, Html } from '@react-three/drei';
 import { Bot, Move, Zap } from 'lucide-react';
 import * as THREE from 'three';
 
@@ -96,11 +96,14 @@ function Player({
   const WALK_SPEED = 6;
   const SPRINT_SPEED = 12;
   const PLAYER_RADIUS = 0.6;
-  const BOUNCE_INTENSITY = 0.08;
+  const BOUNCE_INTENSITY = 0.1;
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       keys.current[e.key.toLowerCase()] = true;
+      if (e.key === 'Escape' && viewMode === 'first') {
+        setViewMode('third');
+      }
     };
     const handleKeyUp = (e: KeyboardEvent) => {
       keys.current[e.key.toLowerCase()] = false;
@@ -113,13 +116,14 @@ function Player({
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
     };
-  }, []);
+  }, [viewMode, setViewMode]);
 
   useFrame((state, delta) => {
     if (!groupRef.current) return;
 
     const currentSpeed = keys.current['shift'] ? SPRINT_SPEED : WALK_SPEED;
     
+    // Calculate movement relative to camera
     const forward = new THREE.Vector3();
     const right = new THREE.Vector3();
     camera.getWorldDirection(forward);
@@ -196,6 +200,7 @@ function Player({
       );
     }
 
+    // Gravity and Landing on objects
     let targetFloorY = 0;
     for (const obj of obstacles) {
       if (obj.type === 'building') {
@@ -228,10 +233,11 @@ function Player({
       isGrounded.current = false;
     }
 
-    if (viewMode === 'first' && groupRef.current) {
+    // Camera follow logic
+    if (viewMode === 'first') {
       camera.position.set(
         groupRef.current.position.x,
-        groupRef.current.position.y + 1.6,
+        groupRef.current.position.y + 1.6, // Eye height
         groupRef.current.position.z
       );
     }
@@ -310,17 +316,14 @@ export function MapViewport() {
         <Canvas shadows>
           <PerspectiveCamera makeDefault position={[15, 15, 15]} fov={50} />
           
-          {viewMode === 'third' ? (
-            <OrbitControls 
-              enableDamping 
-              dampingFactor={0.05}
-              minDistance={5}
-              maxDistance={60}
-              maxPolarAngle={Math.PI / 2.1} 
-            />
-          ) : (
-            <PointerLockControls onUnlock={() => setViewMode('third')} />
-          )}
+          <OrbitControls 
+            enableDamping 
+            dampingFactor={0.05}
+            minDistance={viewMode === 'first' ? 0.01 : 5}
+            maxDistance={viewMode === 'first' ? 0.01 : 60}
+            maxPolarAngle={Math.PI / 2.1}
+            enablePan={viewMode === 'third'}
+          />
           
           <ambientLight intensity={0.7} />
           <directionalLight 
