@@ -1,7 +1,7 @@
 
 "use client"
 
-import React, { useState, useEffect, Suspense, useRef, useMemo } from 'react';
+import React, { useState, useEffect, Suspense, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, PerspectiveCamera, Environment, ContactShadows, Float, Html } from '@react-three/drei';
 import { Bot, Move, Zap } from 'lucide-react';
@@ -69,7 +69,7 @@ function Player({ item, obstacles }: { item: MapItem, obstacles: MapItem[] }) {
   const GRAVITY = 0.012;
   const WALK_SPEED = 6;
   const SPRINT_SPEED = 12;
-  const PLAYER_RADIUS = 0.5;
+  const PLAYER_RADIUS = 0.6; // Slightly larger radius for smoother collision
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -93,7 +93,6 @@ function Player({ item, obstacles }: { item: MapItem, obstacles: MapItem[] }) {
 
     const currentSpeed = keys.current['shift'] ? SPRINT_SPEED : WALK_SPEED;
     
-    // Calculate movement relative to camera
     const forward = new THREE.Vector3();
     const right = new THREE.Vector3();
     
@@ -118,29 +117,34 @@ function Player({ item, obstacles }: { item: MapItem, obstacles: MapItem[] }) {
       const nextZ = groupRef.current.position.z + moveDir.z;
       const currentY = groupRef.current.position.y;
 
-      // Basic collision detection with buildings
       let canMoveX = true;
       let canMoveZ = true;
 
       for (const obj of obstacles) {
-        if (obj.type === 'building') {
-          const halfSize = obj.scale; // box is 2*scale wide
+        if (obj.type === 'building' && obj.id !== item.id) {
+          const halfSize = obj.scale;
           const margin = PLAYER_RADIUS;
           
-          // Check if player would be inside building bounds horizontally
-          // but ONLY if player is below the building's top surface
-          if (currentY < obj.scale - 0.1) {
+          if (currentY < obj.scale - 0.2) {
+            // Check X axis collision
             if (
               Math.abs(nextX - obj.x) < halfSize + margin &&
               Math.abs(groupRef.current.position.z - obj.z) < halfSize + margin
             ) {
               canMoveX = false;
+              // Add a subtle bounce away from the object
+              const pushDir = groupRef.current.position.x > obj.x ? 1 : -1;
+              groupRef.current.position.x += pushDir * 0.05;
             }
+            // Check Z axis collision
             if (
               Math.abs(groupRef.current.position.x - obj.x) < halfSize + margin &&
               Math.abs(nextZ - obj.z) < halfSize + margin
             ) {
               canMoveZ = false;
+              // Add a subtle bounce away from the object
+              const pushDir = groupRef.current.position.z > obj.z ? 1 : -1;
+              groupRef.current.position.z += pushDir * 0.05;
             }
           }
         }
@@ -149,7 +153,6 @@ function Player({ item, obstacles }: { item: MapItem, obstacles: MapItem[] }) {
       if (canMoveX) groupRef.current.position.x = nextX;
       if (canMoveZ) groupRef.current.position.z = nextZ;
       
-      // Rotate character to face movement direction
       const targetRotation = Math.atan2(moveDir.x, moveDir.z);
       groupRef.current.rotation.y = THREE.MathUtils.lerp(
         groupRef.current.rotation.y,
@@ -158,35 +161,29 @@ function Player({ item, obstacles }: { item: MapItem, obstacles: MapItem[] }) {
       );
     }
 
-    // Physics: Gravity and Standing on objects
     let targetFloorY = 0;
     for (const obj of obstacles) {
       if (obj.type === 'building') {
         const halfSize = obj.scale;
-        // If player is within building footprint
         if (
           Math.abs(groupRef.current.position.x - obj.x) < halfSize &&
           Math.abs(groupRef.current.position.z - obj.z) < halfSize
         ) {
-          // If player is above the building top
-          if (groupRef.current.position.y >= obj.scale - 0.1) {
+          if (groupRef.current.position.y >= obj.scale - 0.3) {
             targetFloorY = obj.scale;
           }
         }
       }
     }
 
-    // Jump logic
     if (keys.current[' '] && isGrounded.current) {
       velocity.current.y = JUMP_FORCE;
       isGrounded.current = false;
     }
 
-    // Apply gravity
     velocity.current.y -= GRAVITY;
     groupRef.current.position.y += velocity.current.y;
 
-    // Land on floor (either ground or building top)
     if (groupRef.current.position.y <= targetFloorY) {
       groupRef.current.position.y = targetFloorY;
       velocity.current.y = 0;
@@ -279,14 +276,12 @@ export function MapViewport() {
           
           <Environment preset="city" />
 
-          {/* Ground */}
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
             <planeGeometry args={[200, 200]} />
             <meshStandardMaterial color="#f0f0f0" />
           </mesh>
           <gridHelper args={[200, 100, "#c4b5d6", "#e5e7eb"]} position={[0, 0, 0]} />
 
-          {/* Objects */}
           {items.map((item) => {
             if (item.id === '2') return <Player key={item.id} item={item} obstacles={items} />;
             if (item.type === 'building') return <Building key={item.id} item={item} />;
@@ -299,7 +294,6 @@ export function MapViewport() {
         </Canvas>
       </Suspense>
 
-      {/* Control Instructions Overlay */}
       <div className="absolute bottom-4 left-4 flex flex-col gap-2 pointer-events-none">
         <div className="bg-card/90 backdrop-blur-md border rounded-2xl p-4 shadow-xl flex flex-col gap-2 pointer-events-auto">
           <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest border-b pb-1 mb-1">Avatar Controls</div>
@@ -311,7 +305,7 @@ export function MapViewport() {
                 <kbd className="bg-muted px-1.5 py-0.5 rounded border shadow-sm text-[10px] min-w-[20px] text-center">S</kbd>
                 <kbd className="bg-muted px-1.5 py-0.5 rounded border shadow-sm text-[10px] min-w-[20px] text-center">D</kbd>
               </div>
-              <span className="text-muted-foreground">Move</span>
+              <span className="text-muted-foreground">Move (Camera Based)</span>
             </div>
             <div className="flex items-center gap-2 text-[11px] font-medium">
               <kbd className="bg-muted px-4 py-0.5 rounded border shadow-sm text-[10px] text-center">Space</kbd>
