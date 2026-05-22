@@ -186,7 +186,6 @@ function Player({
         }
 
         if (isColliding) {
-          // Bounce/Push back slightly to avoid getting stuck
           groupRef.current.position.x += pushDir.x * BOUNCE_INTENSITY;
           groupRef.current.position.z += pushDir.z * BOUNCE_INTENSITY;
         }
@@ -195,7 +194,7 @@ function Player({
       if (canMoveX) groupRef.current.position.x = nextX;
       if (canMoveZ) groupRef.current.position.z = nextZ;
       
-      // Update character rotation (only in 3rd person)
+      // Update character rotation ONLY in 3rd person to prevent flickering in 1st person
       if (viewMode === 'third') {
         const targetRotation = Math.atan2(moveDir.x, moveDir.z);
         groupRef.current.rotation.y = THREE.MathUtils.lerp(
@@ -206,7 +205,7 @@ function Player({
       }
     }
 
-    // 3. Gravity, Jumping & Platforms
+    // 3. Gravity & Platform logic
     let targetFloorY = 0;
     for (const obj of obstacles) {
       if (obj.type === 'building') {
@@ -243,15 +242,13 @@ function Player({
     if (controlsRef.current) {
       const headPos = new THREE.Vector3(
         groupRef.current.position.x,
-        groupRef.current.position.y + 1.8, // Head height
+        groupRef.current.position.y + 1.8, 
         groupRef.current.position.z
       );
       
       if (viewMode === 'first') {
-        // Stick target exactly to head
         controlsRef.current.target.copy(headPos);
       } else {
-        // Smoothly follow
         controlsRef.current.target.lerp(headPos, 0.1);
       }
     }
@@ -354,7 +351,6 @@ export function MapViewport() {
           
           <Environment preset="city" />
 
-          {/* Floor */}
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
             <planeGeometry args={[200, 200]} />
             <meshStandardMaterial color="#f0f0f0" />
@@ -382,7 +378,6 @@ export function MapViewport() {
         </Canvas>
       </Suspense>
 
-      {/* Control Instruction UI */}
       <div className="absolute bottom-4 left-4 flex flex-col gap-2 pointer-events-none">
         <div className="bg-card/90 backdrop-blur-md border rounded-2xl p-4 shadow-xl flex flex-col gap-2 pointer-events-auto">
           <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest border-b pb-1 mb-1">Avatar Controls</div>
