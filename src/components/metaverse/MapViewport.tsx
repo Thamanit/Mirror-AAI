@@ -4,7 +4,7 @@
 import React, { useState, useEffect, Suspense, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, PerspectiveCamera, Environment, ContactShadows, Float, Html } from '@react-three/drei';
-import { Bot, Move, Zap } from 'lucide-react';
+import { Bot, Zap } from 'lucide-react';
 import * as THREE from 'three';
 
 type MapItem = {
@@ -128,17 +128,20 @@ function Player({
     // Calculate movement relative to camera
     const forward = new THREE.Vector3();
     const right = new THREE.Vector3();
+    
+    // Get camera looking direction
     camera.getWorldDirection(forward);
     forward.y = 0;
     forward.normalize();
-    right.crossVectors(camera.up, forward);
-    right.normalize();
+    
+    // Calculate right vector (camera right is perpendicular to forward and up)
+    right.crossVectors(forward, camera.up).normalize();
 
     const moveDir = new THREE.Vector3(0, 0, 0);
     if (keys.current['w'] || keys.current['arrowup']) moveDir.add(forward);
     if (keys.current['s'] || keys.current['arrowdown']) moveDir.sub(forward);
-    if (keys.current['a'] || keys.current['arrowleft']) moveDir.add(right);
-    if (keys.current['d'] || keys.current['arrowright']) moveDir.sub(right);
+    if (keys.current['a'] || keys.current['arrowleft']) moveDir.sub(right); // Use sub for left
+    if (keys.current['d'] || keys.current['arrowright']) moveDir.add(right); // Use add for right
 
     if (moveDir.length() > 0) {
       moveDir.normalize().multiplyScalar(currentSpeed * delta);
@@ -238,21 +241,21 @@ function Player({
       isGrounded.current = false;
     }
 
-    // View Mode Handling
-    if (viewMode === 'first' && controlsRef.current) {
-      // In first person, the OrbitControls target is the player's head
+    // View Mode Camera Tracking
+    if (controlsRef.current) {
       const headPos = new THREE.Vector3(
         groupRef.current.position.x,
         groupRef.current.position.y + 1.8,
         groupRef.current.position.z
       );
       
-      // Set the controls target to the head
-      controlsRef.current.target.lerp(headPos, 1);
-      
-      // Force camera position to the head (distance 0 basically)
-      // Since minDistance/maxDistance are small in first-person mode, 
-      // OrbitControls will keep the camera very close to the target (the head).
+      if (viewMode === 'first') {
+        // In first person, target is exactly where the head is
+        controlsRef.current.target.copy(headPos);
+      } else {
+        // In third person, target follows player smoothly
+        controlsRef.current.target.lerp(headPos, 0.1);
+      }
     }
   });
 
@@ -341,7 +344,6 @@ export function MapViewport() {
             minPolarAngle={viewMode === 'first' ? 0 : 0}
             enablePan={viewMode === 'third'}
             enableRotate={true}
-            // Allow left-click drag to rotate in both modes
           />
           
           <ambientLight intensity={0.7} />
