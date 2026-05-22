@@ -19,20 +19,27 @@ type Message = {
 };
 
 export function ChatSystem() {
+  const [mounted, setMounted] = useState(false);
   const [isMinimized, setIsMinimized] = useState(false);
-  const [messages, setMessages] = useState<Message[]>([
-    { id: '1', sender: 'OmniVerse Bot', text: 'Welcome to the metaverse! Upload models or chat with friends.', timestamp: new Date(), isAI: true },
-    { id: '2', sender: 'Ami', text: 'Hey, look at my new building!', timestamp: new Date() },
-  ]);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [input, setInput] = useState('');
   const [isMicOn, setIsMicOn] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    setMounted(true);
+    // Initialize messages on the client only to avoid hydration mismatch
+    setMessages([
+      { id: '1', sender: 'OmniVerse Bot', text: 'Welcome to the metaverse! Upload models or chat with friends.', timestamp: new Date(), isAI: true },
+      { id: '2', sender: 'Ami', text: 'Hey, look at my new building!', timestamp: new Date() },
+    ]);
+  }, []);
+
+  useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
-  }, [messages, isMinimized]);
+  }, [messages, isMinimized, mounted]);
 
   const handleSend = async () => {
     if (!input.trim()) return;
@@ -56,6 +63,11 @@ export function ChatSystem() {
       }]);
     }
   };
+
+  // Avoid rendering dynamic content during hydration
+  if (!mounted) {
+    return null;
+  }
 
   if (isMinimized) {
     return (
@@ -121,7 +133,9 @@ export function ChatSystem() {
                     <span className={`text-[10px] font-bold uppercase tracking-wider ${msg.isAI ? 'text-primary' : 'text-muted-foreground'}`}>
                       {msg.sender}
                     </span>
-                    <span className="text-[10px] text-muted-foreground/50">{msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                    <span className="text-[10px] text-muted-foreground/50">
+                      {msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </span>
                   </div>
                   <div className={`px-4 py-2 rounded-2xl max-w-[85%] text-sm shadow-sm ${
                     msg.sender === 'You' 
