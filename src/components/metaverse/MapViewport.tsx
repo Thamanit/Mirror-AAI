@@ -2,7 +2,7 @@
 "use client"
 
 import React, { useState, useEffect, Suspense, useRef } from 'react';
-import { Canvas, useFrame } from '@react-three/fiber';
+import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, PerspectiveCamera, Environment, ContactShadows, Float, Html } from '@react-three/drei';
 import { Bot, Move, Zap } from 'lucide-react';
 import * as THREE from 'three';
@@ -60,6 +60,7 @@ function AvatarModel({ color, name, isUser = false, yOffset = 0 }: { color: stri
 
 function Player({ item }: { item: MapItem }) {
   const groupRef = useRef<THREE.Group>(null);
+  const { camera } = useThree();
   const keys = useRef<{ [key: string]: boolean }>({});
   const velocity = useRef(new THREE.Vector3());
   const isGrounded = useRef(true);
@@ -90,13 +91,24 @@ function Player({ item }: { item: MapItem }) {
     if (!groupRef.current) return;
 
     const currentSpeed = keys.current['shift'] ? SPRINT_SPEED : WALK_SPEED;
+    
+    // คำนวณทิศทางการเคลื่อนที่ตามมุมกล้อง
+    const forward = new THREE.Vector3();
+    const right = new THREE.Vector3();
+    
+    camera.getWorldDirection(forward);
+    forward.y = 0;
+    forward.normalize();
+    
+    right.crossVectors(camera.up, forward);
+    right.normalize();
+
     const moveDir = new THREE.Vector3(0, 0, 0);
 
-    // คำนวณทิศทางการเคลื่อนที่
-    if (keys.current['w']) moveDir.z -= 1;
-    if (keys.current['s']) moveDir.z += 1;
-    if (keys.current['a']) moveDir.x -= 1;
-    if (keys.current['d']) moveDir.x += 1;
+    if (keys.current['w']) moveDir.add(forward);
+    if (keys.current['s']) moveDir.sub(forward);
+    if (keys.current['a']) moveDir.add(right);
+    if (keys.current['d']) moveDir.sub(right);
 
     if (moveDir.length() > 0) {
       moveDir.normalize().multiplyScalar(currentSpeed * delta);
@@ -244,7 +256,7 @@ export function MapViewport() {
                 <kbd className="bg-muted px-1.5 py-0.5 rounded border shadow-sm text-[10px] min-w-[20px] text-center">S</kbd>
                 <kbd className="bg-muted px-1.5 py-0.5 rounded border shadow-sm text-[10px] min-w-[20px] text-center">D</kbd>
               </div>
-              <span className="text-muted-foreground">Move</span>
+              <span className="text-muted-foreground">Move (Camera-relative)</span>
             </div>
             <div className="flex items-center gap-2 text-[11px] font-medium">
               <kbd className="bg-muted px-4 py-0.5 rounded border shadow-sm text-[10px] text-center">Space</kbd>
