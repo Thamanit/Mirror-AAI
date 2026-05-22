@@ -1,3 +1,16 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "hero-metaverse",
+      "description": "Futuristic digital city with diverse avatars",
+      "imageUrl": "https://picsum.photos/seed/meta1/1200/800",
+      "imageHint": "metaverse city"
+    },
+    {
+      "id": "avatar-preview",
+      "description": "Diverse digital character avatars",
+      "imageUrl": "https://picsum.photos/seed/avatar1/400/400",
+      "imageHint": "digital character"
+    }
+  ]
 }

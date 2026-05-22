@@ -1,0 +1,136 @@
+"use client"
+
+import React, { useState, useEffect, useRef } from 'react';
+import { Send, Mic, MicOff, Users, Smile, Hash, MessageCircle } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
+import { chatWithAIRobot } from '@/ai/flows/chat-with-ai-robot-flow';
+
+type Message = {
+  id: string;
+  sender: string;
+  text: string;
+  timestamp: Date;
+  isAI?: boolean;
+};
+
+export function ChatSystem() {
+  const [messages, setMessages] = useState<Message[]>([
+    { id: '1', sender: 'OmniVerse Bot', text: 'Welcome to the metaverse! Upload models or chat with friends.', timestamp: new Date(), isAI: true },
+    { id: '2', sender: 'Ami', text: 'Hey, look at my new building!', timestamp: new Date() },
+  ]);
+  const [input, setInput] = useState('');
+  const [isMicOn, setIsMicOn] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messages]);
+
+  const handleSend = async () => {
+    if (!input.trim()) return;
+
+    const userMsg: Message = { id: Date.now().toString(), sender: 'You', text: input, timestamp: new Date() };
+    setMessages(prev => [...prev, userMsg]);
+    setInput('');
+
+    // If message starts with @Robot, trigger AI response
+    if (input.toLowerCase().startsWith('@robot')) {
+      const response = await chatWithAIRobot({
+        message: input.replace('@robot', '').trim(),
+        robotPersonality: "A helpful and futuristic metaverse guide robot named OmniBot. You are friendly and concise."
+      });
+      
+      setMessages(prev => [...prev, {
+        id: (Date.now() + 1).toString(),
+        sender: 'OmniBot',
+        text: response.response,
+        timestamp: new Date(),
+        isAI: true
+      }]);
+    }
+  };
+
+  return (
+    <div className="w-full md:w-[450px] bg-card/95 backdrop-blur-xl border-2 rounded-3xl shadow-2xl overflow-hidden flex flex-col h-[400px]">
+      <div className="p-4 border-b flex items-center justify-between bg-primary/5">
+        <div className="flex items-center gap-3">
+          <MessageCircle className="w-5 h-5 text-primary" />
+          <h4 className="font-bold font-headline">Meta Chat</h4>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button 
+            variant="ghost" 
+            size="icon" 
+            onClick={() => setIsMicOn(!isMicOn)}
+            className={isMicOn ? "text-green-500 bg-green-50" : "text-muted-foreground"}
+          >
+            {isMicOn ? <Mic className="w-4 h-4" /> : <MicOff className="w-4 h-4" />}
+          </Button>
+          <Button variant="ghost" size="icon">
+            <Users className="w-4 h-4" />
+          </Button>
+        </div>
+      </div>
+
+      <Tabs defaultValue="public" className="flex-1 flex flex-col overflow-hidden">
+        <div className="px-4 pt-2">
+          <TabsList className="w-full bg-muted/50">
+            <TabsTrigger value="public" className="flex-1 gap-2"><Hash className="w-3 h-3" /> Public</TabsTrigger>
+            <TabsTrigger value="friends" className="flex-1 gap-2"><Users className="w-3 h-3" /> Friends</TabsTrigger>
+          </TabsList>
+        </div>
+
+        <TabsContent value="public" className="flex-1 overflow-hidden p-0 m-0">
+          <ScrollArea className="h-full px-4 pt-4" ref={scrollRef}>
+            <div className="space-y-4 mb-4">
+              {messages.map((msg) => (
+                <div key={msg.id} className={`flex flex-col ${msg.sender === 'You' ? 'items-end' : 'items-start'}`}>
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className={`text-[10px] font-bold uppercase tracking-wider ${msg.isAI ? 'text-primary' : 'text-muted-foreground'}`}>
+                      {msg.sender}
+                    </span>
+                    <span className="text-[10px] text-muted-foreground/50">{msg.timestamp.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
+                  </div>
+                  <div className={`px-4 py-2 rounded-2xl max-w-[85%] text-sm ${
+                    msg.sender === 'You' 
+                      ? 'bg-primary text-primary-foreground rounded-tr-none' 
+                      : msg.isAI 
+                        ? 'bg-secondary/10 border border-secondary text-foreground rounded-tl-none font-medium italic'
+                        : 'bg-muted text-foreground rounded-tl-none'
+                  }`}>
+                    {msg.text}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </ScrollArea>
+        </TabsContent>
+      </Tabs>
+
+      <div className="p-4 border-t bg-card">
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <Input 
+              value={input}
+              onChange={(e) => setInput(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && handleSend()}
+              placeholder="Type @Robot to chat with AI..." 
+              className="pr-10 bg-muted/50 border-none rounded-xl h-11"
+            />
+            <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground h-8 w-8">
+              <Smile className="w-4 h-4" />
+            </Button>
+          </div>
+          <Button onClick={handleSend} className="bg-primary text-white rounded-xl h-11 w-11 p-0">
+            <Send className="w-4 h-4" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}
