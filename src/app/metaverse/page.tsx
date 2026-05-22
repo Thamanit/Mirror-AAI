@@ -1,9 +1,20 @@
-
+import dynamic from 'next/dynamic';
 import { SidebarProvider, SidebarInset } from '@/components/ui/sidebar';
 import { MetaverseSidebar } from '@/components/metaverse/MetaverseSidebar';
-import { MapViewport } from '@/components/metaverse/MapViewport';
-import { ChatSystem } from '@/components/metaverse/ChatSystem';
-import { AssetControls } from '@/components/metaverse/AssetControls';
+
+// Dynamically import heavy 3D and interactive components to avoid ChunkLoadErrors and timeouts
+const MapViewport = dynamic(() => import('@/components/metaverse/MapViewport').then(mod => mod.MapViewport), { 
+  ssr: false,
+  loading: () => <div className="flex-1 bg-muted/20 animate-pulse flex items-center justify-center text-muted-foreground">Loading Map...</div>
+});
+
+const ChatSystem = dynamic(() => import('@/components/metaverse/ChatSystem').then(mod => mod.ChatSystem), { 
+  ssr: false 
+});
+
+const AssetControls = dynamic(() => import('@/components/metaverse/AssetControls').then(mod => mod.AssetControls), { 
+  ssr: false 
+});
 
 export default function MetaversePage() {
   return (
