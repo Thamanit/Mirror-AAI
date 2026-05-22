@@ -96,7 +96,7 @@ function Player({
   const WALK_SPEED = 7;
   const SPRINT_SPEED = 14;
   const PLAYER_RADIUS = 0.6;
-  const BOUNCE_INTENSITY = 0.2;
+  const BOUNCE_INTENSITY = 0.15; // Slightly reduced to prevent jitter
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -123,7 +123,7 @@ function Player({
 
     const currentSpeed = keys.current['shift'] ? SPRINT_SPEED : WALK_SPEED;
     
-    // 1. Calculate Camera-Relative Movement Vectors
+    // 1. Calculate Camera-Relative Movement
     const forward = new THREE.Vector3();
     const right = new THREE.Vector3();
     
@@ -149,7 +149,7 @@ function Player({
       let canMoveX = true;
       let canMoveZ = true;
 
-      // 2. Collision Detection & Response
+      // Collision Detection
       for (const obj of obstacles) {
         if (obj.id === item.id) continue;
 
@@ -195,17 +195,18 @@ function Player({
       if (canMoveZ) groupRef.current.position.z = nextZ;
       
       // Update character rotation ONLY in 3rd person to prevent flickering in 1st person
+      // This solves the "flickering" when strafing/moving backwards in FP mode
       if (viewMode === 'third') {
         const targetRotation = Math.atan2(moveDir.x, moveDir.z);
         groupRef.current.rotation.y = THREE.MathUtils.lerp(
           groupRef.current.rotation.y,
           targetRotation,
-          0.15
+          0.1 // Softer rotation speed
         );
       }
     }
 
-    // 3. Gravity & Platform logic
+    // Gravity logic
     let targetFloorY = 0;
     for (const obj of obstacles) {
       if (obj.type === 'building') {
@@ -238,7 +239,7 @@ function Player({
       isGrounded.current = false;
     }
 
-    // 4. Camera View Mode Handling
+    // Camera View Mode Handling
     if (controlsRef.current) {
       const headPos = new THREE.Vector3(
         groupRef.current.position.x,
@@ -247,9 +248,11 @@ function Player({
       );
       
       if (viewMode === 'first') {
+        // Direct copy for maximum stability in first person
         controlsRef.current.target.copy(headPos);
       } else {
-        controlsRef.current.target.lerp(headPos, 0.1);
+        // Lerp for cinematic feel in third person
+        controlsRef.current.target.lerp(headPos, 0.2);
       }
     }
   });
