@@ -86,11 +86,15 @@ function Player({
   controlsRef: React.RefObject<any>
 }) {
   const groupRef = useRef<THREE.Group>(null);
-  const { camera } = useThree();
+  const { camera, gl } = useThree();
   const keys = useRef<{ [key: string]: boolean }>({});
   const velocity = useRef(new THREE.Vector3());
   const isGrounded = useRef(true);
   
+  // FPS Camera Rotation State (Manual)
+  const rotation = useRef({ yaw: 0, pitch: 0 });
+  const isMouseDown = useRef(false);
+
   const JUMP_FORCE = 0.22;
   const GRAVITY = 0.008;
   const WALK_SPEED = 6;
@@ -109,14 +113,31 @@ function Player({
       keys.current[e.key.toLowerCase()] = false;
     };
 
+    // Manual FPS Rotation Handling
+    const handleMouseDown = () => { if (viewMode === 'first') isMouseDown.current = true; };
+    const handleMouseUp = () => { isMouseDown.current = false; };
+    const handleMouseMove = (e: MouseEvent) => {
+      if (viewMode === 'first' && isMouseDown.current) {
+        rotation.current.yaw -= e.movementX * 0.003;
+        rotation.current.pitch -= e.movementY * 0.003;
+        rotation.current.pitch = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, rotation.current.pitch));
+      }
+    };
+
     window.addEventListener('keydown', handleKeyDown);
     window.addEventListener('keyup', handleKeyUp);
+    gl.domElement.addEventListener('mousedown', handleMouseDown);
+    window.addEventListener('mouseup', handleMouseUp);
+    window.addEventListener('mousemove', handleMouseMove);
     
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('keyup', handleKeyUp);
+      gl.domElement.removeEventListener('mousedown', handleMouseDown);
+      window.removeEventListener('mouseup', handleMouseUp);
+      window.removeEventListener('mousemove', handleMouseMove);
     };
-  }, [viewMode, setViewMode]);
+  }, [viewMode, setViewMode, gl]);
 
   useFrame((state, delta) => {
     if (!groupRef.current) return;
@@ -124,20 +145,19 @@ function Player({
     const dt = Math.min(delta, 0.1);
     const currentSpeed = keys.current['shift'] ? SPRINT_SPEED : WALK_SPEED;
     
-    // --- [นี่คือส่วนของการคำนวณทิศทางการเดิน] ---
+    // 1. Calculate direction based on camera
     const forward = new THREE.Vector3();
     camera.getWorldDirection(forward);
     forward.y = 0; 
     forward.normalize();
     
-    const right = new THREE.Vector3();
-    right.crossVectors(forward, camera.up).normalize();
+    const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
 
     const moveDir = new THREE.Vector3(0, 0, 0);
-    if (keys.current['w'] || keys.current['arrowup']) moveDir.add(forward);
-    if (keys.current['s'] || keys.current['arrowdown']) moveDir.sub(forward);
-    if (keys.current['a'] || keys.current['arrowleft']) moveDir.sub(right);
-    if (keys.current['d'] || keys.current['arrowright']) moveDir.add(right);
+    if (keys.current['w']) moveDir.add(forward);
+    if (keys.current['s']) moveDir.sub(forward);
+    if (keys.current['a']) moveDir.sub(right);
+    if (keys.current['d']) moveDir.add(right);
 
     if (moveDir.length() > 0) {
       moveDir.normalize().multiplyScalar(currentSpeed * dt);
@@ -146,39 +166,23 @@ function Player({
       let nextZ = groupRef.current.position.z + moveDir.z;
       const currentY = groupRef.current.position.y;
 
-      // ระบบ Collision Check
+      // Simple Collision check
       for (const obj of obstacles) {
         if (obj.id === item.id) continue;
-
         let isColliding = false;
         const margin = PLAYER_RADIUS;
 
         if (obj.type === 'building') {
-          const halfSize = obj.scale;
-          const height = obj.scale * 1.5;
-          if (currentY < height - 0.2) {
-            if (
-              Math.abs(nextX - obj.x) < halfSize + margin &&
-              Math.abs(nextZ - obj.z) < halfSize + margin
-            ) {
-              isColliding = true;
-            }
+          if (currentY < obj.scale * 1.5 - 0.2) {
+            if (Math.abs(nextX - obj.x) < obj.scale + margin && Math.abs(nextZ - obj.z) < obj.scale + margin) isColliding = true;
           }
         } else {
-          const objRadius = obj.type === 'robot' ? 0.7 : 0.5;
           const dist = Math.sqrt((nextX - obj.x) ** 2 + (nextZ - obj.z) ** 2);
-          if (dist < objRadius + margin) {
-            isColliding = true;
-          }
+          if (dist < 1.2) isColliding = true;
         }
 
         if (isColliding) {
-          const pushDir = new THREE.Vector3(
-            groupRef.current.position.x - obj.x, 
-            0, 
-            groupRef.current.position.z - obj.z
-          ).normalize();
-          
+          const pushDir = new THREE.Vector3(groupRef.current.position.x - obj.x, 0, groupRef.current.position.z - obj.z).normalize();
           nextX = groupRef.current.position.x + pushDir.x * BOUNCE_INTENSITY;
           nextZ = groupRef.current.position.z + pushDir.z * BOUNCE_INTENSITY;
         }
@@ -187,31 +191,17 @@ function Player({
       groupRef.current.position.x = nextX;
       groupRef.current.position.z = nextZ;
       
-      // หมุนตัวเฉพาะในโหมดบุคคลที่สาม เพื่อป้องกันการกระพริบในโหมดบุคคลที่หนึ่ง
       if (viewMode === 'third') {
         const targetRotation = Math.atan2(moveDir.x, moveDir.z);
-        groupRef.current.rotation.y = THREE.MathUtils.lerp(
-          groupRef.current.rotation.y,
-          targetRotation,
-          0.15
-        );
+        groupRef.current.rotation.y = THREE.MathUtils.lerp(groupRef.current.rotation.y, targetRotation, 0.15);
       }
     }
 
-    // --- [ระบบแรงโน้มถ่วงและการกระโดด] ---
+    // 2. Physics (Gravity & Jump)
     let targetFloorY = 0;
     for (const obj of obstacles) {
-      if (obj.type === 'building') {
-        const halfSize = obj.scale;
-        const height = obj.scale * 1.5;
-        if (
-          Math.abs(groupRef.current.position.x - obj.x) < halfSize &&
-          Math.abs(groupRef.current.position.z - obj.z) < halfSize
-        ) {
-          if (groupRef.current.position.y >= height - 0.4) {
-            targetFloorY = height;
-          }
-        }
+      if (obj.type === 'building' && Math.abs(groupRef.current.position.x - obj.x) < obj.scale && Math.abs(groupRef.current.position.z - obj.z) < obj.scale) {
+        if (groupRef.current.position.y >= obj.scale * 1.5 - 0.4) targetFloorY = obj.scale * 1.5;
       }
     }
 
@@ -231,19 +221,18 @@ function Player({
       isGrounded.current = false;
     }
 
-    // --- [ระบบติดตามกล้อง] ---
-    if (controlsRef.current) {
-      const headPos = new THREE.Vector3(
-        groupRef.current.position.x,
-        groupRef.current.position.y + 1.8, 
-        groupRef.current.position.z
-      );
+    // 3. Camera Sync - THE MOST IMPORTANT PART
+    const headPos = new THREE.Vector3(groupRef.current.position.x, groupRef.current.position.y + 1.8, groupRef.current.position.z);
+    
+    if (viewMode === 'first') {
+      // Disable OrbitControls effectively by locking camera here
+      if (controlsRef.current) controlsRef.current.enabled = false;
       
-      if (viewMode === 'first') {
-        // ใน First Person ให้กล้องติดกับหัวทันที (Instant Sync) เพื่อความเสถียร
-        controlsRef.current.target.copy(headPos);
-      } else {
-        // ใน Third Person ให้กล้องตามแบบนุ่มนวล
+      camera.position.copy(headPos);
+      camera.rotation.set(rotation.current.pitch, rotation.current.yaw, 0, 'YXZ');
+    } else {
+      if (controlsRef.current) {
+        controlsRef.current.enabled = true;
         controlsRef.current.target.lerp(headPos, 0.2);
       }
     }
@@ -303,24 +292,11 @@ export function MapViewport() {
     setMounted(true);
   }, []);
 
-  if (!mounted) {
-    return (
-      <div className="w-full h-full bg-[#E8E1F0] flex items-center justify-center">
-         <p className="font-headline font-bold text-primary">Loading Environment...</p>
-      </div>
-    );
-  }
+  if (!mounted) return <div className="w-full h-full bg-[#E8E1F0]" />;
 
   return (
     <div className="w-full h-full relative bg-[#E8E1F0]">
-      <Suspense fallback={
-        <div className="absolute inset-0 flex items-center justify-center bg-background/50 backdrop-blur-sm z-50">
-          <div className="flex flex-col items-center gap-4">
-            <div className="w-12 h-12 border-4 border-primary border-t-transparent rounded-full animate-spin" />
-            <p className="font-headline font-bold text-primary">Initialising 3D World...</p>
-          </div>
-        </div>
-      }>
+      <Suspense fallback={null}>
         <Canvas shadows>
           <PerspectiveCamera makeDefault position={[15, 15, 15]} fov={50} />
           
@@ -328,22 +304,13 @@ export function MapViewport() {
             ref={controlsRef}
             enableDamping 
             dampingFactor={0.1}
-            minDistance={viewMode === 'first' ? 0.05 : 5}
-            maxDistance={viewMode === 'first' ? 0.05 : 60}
-            maxPolarAngle={viewMode === 'first' ? Math.PI : Math.PI / 2.1}
-            minPolarAngle={viewMode === 'first' ? 0 : 0}
-            enablePan={viewMode === 'third'}
-            enableRotate={true}
+            minDistance={5}
+            maxDistance={60}
+            maxPolarAngle={Math.PI / 2.1}
           />
           
           <ambientLight intensity={0.7} />
-          <directionalLight 
-            position={[10, 20, 10]} 
-            intensity={1.2} 
-            castShadow 
-            shadow-mapSize={[1024, 1024]}
-          />
-          
+          <directionalLight position={[10, 20, 10]} intensity={1.2} castShadow shadow-mapSize={[1024, 1024]} />
           <Environment preset="city" />
 
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
