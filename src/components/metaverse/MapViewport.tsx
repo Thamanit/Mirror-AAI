@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState, useEffect, Suspense, useRef } from 'react';
@@ -80,16 +79,11 @@ function AvatarModel({
       }
     }
 
-    // แอนิเมชันขณะกระโดด (ขากางออกเล็กน้อย)
+    // แอนิเมชันขณะกระโดด
     if (!isGrounded) {
       const jumpLerp = 0.15;
       if (leftLegRef.current) leftLegRef.current.rotation.x = THREE.MathUtils.lerp(leftLegRef.current.rotation.x, -0.4, jumpLerp);
       if (rightLegRef.current) rightLegRef.current.rotation.x = THREE.MathUtils.lerp(rightLegRef.current.rotation.x, 0.4, jumpLerp);
-      if (leftArmRef.current) leftArmRef.current.rotation.z = THREE.MathUtils.lerp(leftArmRef.current.rotation.z, -0.3, jumpLerp);
-      if (rightArmRef.current) rightArmRef.current.rotation.z = THREE.MathUtils.lerp(rightArmRef.current.rotation.z, 0.3, jumpLerp);
-    } else {
-      if (leftArmRef.current) leftArmRef.current.rotation.z = THREE.MathUtils.lerp(leftArmRef.current.rotation.z, 0, 0.1);
-      if (rightArmRef.current) rightArmRef.current.rotation.z = THREE.MathUtils.lerp(rightArmRef.current.rotation.z, 0, 0.1);
     }
   });
 
@@ -98,19 +92,19 @@ function AvatarModel({
   return (
     <group ref={groupRef} onDoubleClick={onDoubleClick}>
       <group ref={bodyRef}>
-        {/* ลำตัว (Body) */}
+        {/* ลำตัว */}
         <mesh position={[0, 1.1, 0]} castShadow>
           <boxGeometry args={[0.5, 0.7, 0.25]} />
           <meshStandardMaterial color={color} />
         </mesh>
         
-        {/* ส่วนหัว (Head) */}
+        {/* ส่วนหัว */}
         <mesh position={[0, 1.65, 0]} castShadow>
           <boxGeometry args={[0.35, 0.35, 0.3]} />
           <meshStandardMaterial color={color} />
         </mesh>
 
-        {/* แขนซ้าย (Left Arm) */}
+        {/* แขนซ้าย */}
         <group position={[-0.35, 1.4, 0]} ref={leftArmRef}>
           <mesh position={[0, -0.25, 0]} castShadow>
             <boxGeometry args={[0.12, 0.5, 0.12]} />
@@ -118,7 +112,7 @@ function AvatarModel({
           </mesh>
         </group>
 
-        {/* แขนขวา (Right Arm) */}
+        {/* แขนขวา */}
         <group position={[0.35, 1.4, 0]} ref={rightArmRef}>
           <mesh position={[0, -0.25, 0]} castShadow>
             <boxGeometry args={[0.12, 0.5, 0.12]} />
@@ -126,7 +120,7 @@ function AvatarModel({
           </mesh>
         </group>
 
-        {/* ดวงตา (Eyes) */}
+        {/* ดวงตา */}
         <group position={[0, 1.7, 0.15]}>
           <mesh position={[-0.08, 0, 0]}>
             <sphereGeometry args={[0.04, 8, 8]} />
@@ -139,7 +133,7 @@ function AvatarModel({
         </group>
       </group>
 
-      {/* ขาซ้าย (Left Leg) */}
+      {/* ขาซ้าย */}
       <group position={[-0.15, 0.75, 0]} ref={leftLegRef}>
         <mesh position={[0, -0.35, 0]} castShadow>
           <boxGeometry args={[0.15, 0.7, 0.15]} />
@@ -147,7 +141,7 @@ function AvatarModel({
         </mesh>
       </group>
 
-      {/* ขาขวา (Right Leg) */}
+      {/* ขาขวา */}
       <group position={[0.15, 0.75, 0]} ref={rightLegRef}>
         <mesh position={[0, -0.35, 0]} castShadow>
           <boxGeometry args={[0.15, 0.7, 0.15]} />
@@ -155,7 +149,7 @@ function AvatarModel({
         </mesh>
       </group>
 
-      {/* ป้ายชื่อ (Name Tag) */}
+      {/* ป้ายชื่อ */}
       <Html position={[0, 2.3, 0]} center>
         <div className="flex flex-col items-center gap-1 pointer-events-none select-none">
           <div className={`${isUser ? 'bg-secondary' : 'bg-primary'} text-white px-2 py-0.5 rounded-full text-[10px] font-bold shadow-lg whitespace-nowrap`}>
@@ -168,6 +162,9 @@ function AvatarModel({
   );
 }
 
+/**
+ * Building Component - ใช้แสดงผลอาคาร รวมถึง Small Villa
+ */
 function Building({ item }: { item: MapItem }) {
   return (
     <group position={[item.x, (item.scale * 1.5) / 2, item.z]}>
@@ -220,20 +217,14 @@ function Player({
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       keys.current[e.key.toLowerCase()] = true;
-      if (e.key === 'Escape' && viewMode === 'first') {
-        setViewMode('third');
-      }
+      if (e.key === 'Escape' && viewMode === 'first') setViewMode('third');
     };
-    const handleKeyUp = (e: KeyboardEvent) => {
-      keys.current[e.key.toLowerCase()] = false;
-    };
+    const handleKeyUp = (e: KeyboardEvent) => keys.current[e.key.toLowerCase()] = false;
 
     const handleMouseDown = (e: MouseEvent) => {
       if (viewMode === 'first' && e.button === 0) isMouseDown.current = true;
     };
-    const handleMouseUp = () => {
-      isMouseDown.current = false;
-    };
+    const handleMouseUp = () => isMouseDown.current = false;
     const handleMouseMove = (e: MouseEvent) => {
       if (viewMode === 'first' && isMouseDown.current) {
         rotation.current.yaw -= e.movementX * 0.003;
@@ -265,7 +256,7 @@ function Player({
     const currentSpeed = sprintActive ? SPRINT_SPEED : WALK_SPEED;
     setIsSprinting(sprintActive);
     
-    // 1. ทิศทางตามมุมกล้อง
+    // 1. คำนวณทิศทางตามมุมกล้อง (ขนานพื้น XZ)
     const forward = new THREE.Vector3();
     camera.getWorldDirection(forward);
     forward.y = 0; 
@@ -274,10 +265,10 @@ function Player({
     const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
 
     const moveDir = new THREE.Vector3(0, 0, 0);
-    if (keys.current['w'] || keys.current['arrowup']) moveDir.add(forward);
-    if (keys.current['s'] || keys.current['arrowdown']) moveDir.sub(forward);
-    if (keys.current['a'] || keys.current['arrowleft']) moveDir.sub(right);
-    if (keys.current['d'] || keys.current['arrowright']) moveDir.add(right);
+    if (keys.current['w']) moveDir.add(forward);
+    if (keys.current['s']) moveDir.sub(forward);
+    if (keys.current['a']) moveDir.sub(right);
+    if (keys.current['d']) moveDir.add(right);
 
     const moving = moveDir.length() > 0;
     setIsMoving(moving);
@@ -314,14 +305,13 @@ function Player({
       groupRef.current.position.x = nextX;
       groupRef.current.position.z = nextZ;
       
-      // หมุนตัวละครในโหมดบุคคลที่สาม
       if (viewMode === 'third') {
         const targetRotation = Math.atan2(moveDir.x, moveDir.z);
         groupRef.current.rotation.y = THREE.MathUtils.lerp(groupRef.current.rotation.y, targetRotation, 0.15);
       }
     }
 
-    // 2. ฟิสิกส์ (แรงโน้มถ่วงและการกระโดด)
+    // 2. Gravity & Jump
     let targetFloorY = 0;
     for (const obj of obstacles) {
       if (obj.type === 'building' && Math.abs(groupRef.current.position.x - obj.x) < obj.scale && Math.abs(groupRef.current.position.z - obj.z) < obj.scale) {
@@ -341,8 +331,6 @@ function Player({
       groupRef.current.position.y = targetFloorY;
       velocity.current.y = 0;
       isGrounded.current = true;
-    } else {
-      isGrounded.current = false;
     }
 
     // 3. Camera Sync
@@ -404,6 +392,7 @@ export function MapViewport() {
   const [viewMode, setViewMode] = useState<'third' | 'first'>('third');
   const controlsRef = useRef<any>(null);
   
+  // ข้อมูลของวัตถุทั้งหมดบนแผนที่ รวมถึง Small Villa (id: '6')
   const [items] = useState<MapItem[]>([
     { id: '1', type: 'building', x: -10, z: -10, scale: 3, name: 'Main HQ', color: '#6d28d9' },
     { id: '2', type: 'avatar', x: 0, z: 0, scale: 1, name: 'You (John)', color: '#7c3aed' },
