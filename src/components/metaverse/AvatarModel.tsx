@@ -1,8 +1,9 @@
+
 "use client"
 
-import React, { useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
-import { Html } from '@react-three/drei';
+import React, { useRef, useEffect, useState } from 'react';
+import { useFrame, useLoader } from '@react-three/fiber';
+import { Html, useGLTF, useAnimations } from '@react-three/drei';
 import * as THREE from 'three';
 
 interface AvatarModelProps {
@@ -13,7 +14,27 @@ interface AvatarModelProps {
   isMoving?: boolean;
   isSprinting?: boolean;
   isGrounded?: boolean;
+  scale?: number;
+  modelUrl?: string | null;
   onDoubleClick?: () => void;
+  onClick?: () => void;
+}
+
+function CustomModel({ url, isMoving, isSprinting }: { url: string, isMoving: boolean, isSprinting: boolean }) {
+  const { scene, animations } = useGLTF(url);
+  const { actions, names } = useAnimations(animations, scene);
+
+  useEffect(() => {
+    // Attempt to play a walking or idle animation if they exist
+    const animName = isMoving ? (names.find(n => n.toLowerCase().includes('walk')) || names[0]) : (names.find(n => n.toLowerCase().includes('idle')) || names[0]);
+    
+    if (animName && actions[animName]) {
+      actions[animName]?.reset().fadeIn(0.5).play();
+      return () => { actions[animName]?.fadeOut(0.5); };
+    }
+  }, [isMoving, isSprinting, actions, names, url]);
+
+  return <primitive object={scene} castShadow />;
 }
 
 export function AvatarModel({ 
@@ -24,7 +45,10 @@ export function AvatarModel({
   isMoving = false,
   isSprinting = false,
   isGrounded = true,
-  onDoubleClick 
+  scale = 1,
+  modelUrl = null,
+  onDoubleClick,
+  onClick
 }: AvatarModelProps) {
   const bodyRef = useRef<THREE.Group>(null);
   const leftArmRef = useRef<THREE.Mesh>(null);
@@ -33,7 +57,7 @@ export function AvatarModel({
   const rightLegRef = useRef<THREE.Mesh>(null);
 
   useFrame((state) => {
-    if (!visible) return;
+    if (!visible || modelUrl) return; // Skip procedural anim if using custom model
     const t = state.clock.getElapsedTime();
     
     if (isMoving && isGrounded) {
@@ -42,10 +66,8 @@ export function AvatarModel({
       
       if (leftArmRef.current) leftArmRef.current.rotation.x = Math.sin(walkCycle) * 0.6;
       if (rightArmRef.current) rightArmRef.current.rotation.x = Math.sin(walkCycle + Math.PI) * 0.6;
-      
       if (leftLegRef.current) leftLegRef.current.rotation.x = Math.sin(walkCycle + Math.PI) * 0.5;
       if (rightLegRef.current) rightLegRef.current.rotation.x = Math.sin(walkCycle) * 0.5;
-      
       if (bodyRef.current) bodyRef.current.position.y = Math.abs(Math.sin(walkCycle * 2)) * 0.05;
     } else {
       const lerpSpeed = 0.1;
@@ -69,59 +91,75 @@ export function AvatarModel({
   if (!visible) return null;
 
   return (
-    <group onDoubleClick={onDoubleClick}>
-      <group ref={bodyRef}>
-        <mesh position={[0, 1.1, 0]} castShadow>
-          <boxGeometry args={[0.5, 0.7, 0.25]} />
-          <meshStandardMaterial color={color} />
-        </mesh>
-        
-        <mesh position={[0, 1.65, 0]} castShadow>
-          <boxGeometry args={[0.35, 0.35, 0.3]} />
-          <meshStandardMaterial color={color} />
-        </mesh>
-
-        <group position={[-0.35, 1.4, 0]} ref={leftArmRef}>
-          <mesh position={[0, -0.25, 0]} castShadow>
-            <boxGeometry args={[0.12, 0.5, 0.12]} />
+    <group 
+      onDoubleClick={(e) => { e.stopPropagation(); onDoubleClick?.(); }}
+      onClick={(e) => { e.stopPropagation(); onClick?.(); }}
+      scale={[scale, scale, scale]}
+    >
+      {modelUrl ? (
+        <React.Suspense fallback={<mesh><boxGeometry args={[0.5, 1.8, 0.5]} /><meshStandardMaterial color="gray" /></mesh>}>
+           <CustomModel url={modelUrl} isMoving={isMoving} isSprinting={isSprinting} />
+        </React.Suspense>
+      ) : (
+        <group ref={bodyRef}>
+          {/* Main Body */}
+          <mesh position={[0, 1.1, 0]} castShadow>
+            <boxGeometry args={[0.5, 0.7, 0.25]} />
             <meshStandardMaterial color={color} />
           </mesh>
-        </group>
-
-        <group position={[0.35, 1.4, 0]} ref={rightArmRef}>
-          <mesh position={[0, -0.25, 0]} castShadow>
-            <boxGeometry args={[0.12, 0.5, 0.12]} />
+          
+          {/* Head */}
+          <mesh position={[0, 1.65, 0]} castShadow>
+            <boxGeometry args={[0.35, 0.35, 0.3]} />
             <meshStandardMaterial color={color} />
           </mesh>
+
+          {/* Left Arm */}
+          <group position={[-0.35, 1.4, 0]} ref={leftArmRef}>
+            <mesh position={[0, -0.25, 0]} castShadow>
+              <boxGeometry args={[0.12, 0.5, 0.12]} />
+              <meshStandardMaterial color={color} />
+            </mesh>
+          </group>
+
+          {/* Right Arm */}
+          <group position={[0.35, 1.4, 0]} ref={rightArmRef}>
+            <mesh position={[0, -0.25, 0]} castShadow>
+              <boxGeometry args={[0.12, 0.5, 0.12]} />
+              <meshStandardMaterial color={color} />
+            </mesh>
+          </group>
+
+          {/* Eyes for orientation */}
+          <group position={[0, 1.7, 0.15]}>
+            <mesh position={[-0.08, 0, 0]}>
+              <sphereGeometry args={[0.04, 8, 8]} />
+              <meshBasicMaterial color="white" />
+            </mesh>
+            <mesh position={[0.08, 0, 0]}>
+              <sphereGeometry args={[0.04, 8, 8]} />
+              <meshBasicMaterial color="white" />
+            </mesh>
+          </group>
+
+          {/* Legs */}
+          <group position={[-0.15, 0.75, 0]} ref={leftLegRef}>
+            <mesh position={[0, -0.35, 0]} castShadow>
+              <boxGeometry args={[0.15, 0.7, 0.15]} />
+              <meshStandardMaterial color={color} />
+            </mesh>
+          </group>
+
+          <group position={[0.15, 0.75, 0]} ref={rightLegRef}>
+            <mesh position={[0, -0.35, 0]} castShadow>
+              <boxGeometry args={[0.15, 0.7, 0.15]} />
+              <meshStandardMaterial color={color} />
+            </mesh>
+          </group>
         </group>
+      )}
 
-        <group position={[0, 1.7, 0.15]}>
-          <mesh position={[-0.08, 0, 0]}>
-            <sphereGeometry args={[0.04, 8, 8]} />
-            <meshBasicMaterial color="white" />
-          </mesh>
-          <mesh position={[0.08, 0, 0]}>
-            <sphereGeometry args={[0.04, 8, 8]} />
-            <meshBasicMaterial color="white" />
-          </mesh>
-        </group>
-      </group>
-
-      <group position={[-0.15, 0.75, 0]} ref={leftLegRef}>
-        <mesh position={[0, -0.35, 0]} castShadow>
-          <boxGeometry args={[0.15, 0.7, 0.15]} />
-          <meshStandardMaterial color={color} />
-        </mesh>
-      </group>
-
-      <group position={[0.15, 0.75, 0]} ref={rightLegRef}>
-        <mesh position={[0, -0.35, 0]} castShadow>
-          <boxGeometry args={[0.15, 0.7, 0.15]} />
-          <meshStandardMaterial color={color} />
-        </mesh>
-      </group>
-
-      <Html position={[0, 2.3, 0]} center>
+      <Html position={[0, 2.3 / scale, 0]} center>
         <div className="flex flex-col items-center gap-1 pointer-events-none select-none">
           <div className={`${isUser ? 'bg-secondary' : 'bg-primary'} text-white px-2 py-0.5 rounded-full text-[10px] font-bold shadow-lg whitespace-nowrap`}>
             {name}

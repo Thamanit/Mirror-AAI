@@ -1,25 +1,42 @@
+
 "use client"
 
 import React, { useState, useEffect, Suspense, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, PerspectiveCamera, Environment, ContactShadows, Float, Html } from '@react-three/drei';
-import { Bot, Zap } from 'lucide-react';
+import { Bot, Zap, Settings, Upload, Ruler } from 'lucide-react';
 import * as THREE from 'three';
 import { AvatarModel } from './AvatarModel';
 import { Building, type MapItem } from './Building';
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+} from "@/components/ui/dialog";
+import { Button } from '@/components/ui/button';
+import { Label } from '@/components/ui/label';
+import { Slider } from '@/components/ui/slider';
+import { useToast } from '@/hooks/use-toast';
 
 function Player({ 
   item, 
   obstacles, 
   viewMode, 
   setViewMode,
-  controlsRef
+  controlsRef,
+  customSettings,
+  onAvatarClick
 }: { 
   item: MapItem, 
   obstacles: MapItem[],
   viewMode: 'third' | 'first',
   setViewMode: (mode: 'third' | 'first') => void,
-  controlsRef: React.RefObject<any>
+  controlsRef: React.RefObject<any>,
+  customSettings: { scale: number, modelUrl: string | null },
+  onAvatarClick: () => void
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const { camera, gl } = useThree();
@@ -37,7 +54,7 @@ function Player({
   const GRAVITY = 0.008;
   const WALK_SPEED = 6;
   const SPRINT_SPEED = 12;
-  const PLAYER_RADIUS = 0.6;
+  const PLAYER_RADIUS = 0.6 * customSettings.scale;
   const BOUNCE_INTENSITY = 0.15;
 
   useEffect(() => {
@@ -82,6 +99,7 @@ function Player({
     const currentSpeed = sprintActive ? SPRINT_SPEED : WALK_SPEED;
     setIsSprinting(sprintActive);
     
+    // Get direction from camera for movement, project onto floor
     const forward = new THREE.Vector3();
     camera.getWorldDirection(forward);
     forward.y = 0; 
@@ -105,6 +123,7 @@ function Player({
       let nextZ = groupRef.current.position.z + moveDir.z;
       const currentY = groupRef.current.position.y;
 
+      // Basic Collision
       for (const obj of obstacles) {
         if (obj.id === item.id) continue;
         let isColliding = false;
@@ -129,12 +148,14 @@ function Player({
       groupRef.current.position.x = nextX;
       groupRef.current.position.z = nextZ;
       
+      // Update orientation in third person only
       if (viewMode === 'third') {
         const targetRotation = Math.atan2(moveDir.x, moveDir.z);
         groupRef.current.rotation.y = THREE.MathUtils.lerp(groupRef.current.rotation.y, targetRotation, 0.15);
       }
     }
 
+    // Gravity and Jumping
     let targetFloorY = 0;
     for (const obj of obstacles) {
       if (obj.type === 'building' && Math.abs(groupRef.current.position.x - obj.x) < obj.scale && Math.abs(groupRef.current.position.z - obj.z) < obj.scale) {
@@ -156,7 +177,9 @@ function Player({
       isGrounded.current = true;
     }
 
-    const headPos = new THREE.Vector3(groupRef.current.position.x, groupRef.current.position.y + 1.8, groupRef.current.position.z);
+    // Sync camera
+    const headHeight = 1.8 * customSettings.scale;
+    const headPos = new THREE.Vector3(groupRef.current.position.x, groupRef.current.position.y + headHeight, groupRef.current.position.z);
     
     if (viewMode === 'first') {
       if (controlsRef.current) controlsRef.current.enabled = false;
@@ -180,7 +203,10 @@ function Player({
         isMoving={isMoving}
         isSprinting={isSprinting}
         isGrounded={isGrounded.current}
+        scale={customSettings.scale}
+        modelUrl={customSettings.modelUrl}
         onDoubleClick={() => setViewMode('first')}
+        onClick={onAvatarClick}
       />
     </group>
   );
@@ -210,8 +236,15 @@ function Robot({ item }: { item: MapItem }) {
 }
 
 export function MapViewport() {
+  const { toast } = useToast();
   const [mounted, setMounted] = useState(false);
   const [viewMode, setViewMode] = useState<'third' | 'first'>('third');
+  const [isCustomizing, setIsCustomizing] = useState(false);
+  const [avatarSettings, setAvatarSettings] = useState({
+    scale: 1,
+    modelUrl: null as string | null
+  });
+  
   const controlsRef = useRef<any>(null);
   
   const [items] = useState<MapItem[]>([
@@ -226,6 +259,18 @@ export function MapViewport() {
   useEffect(() => {
     setMounted(true);
   }, []);
+
+  const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      const url = URL.createObjectURL(file);
+      setAvatarSettings(prev => ({ ...prev, modelUrl: url }));
+      toast({
+        title: "Model Updated",
+        description: "Your custom 3D avatar has been loaded.",
+      });
+    }
+  };
 
   if (!mounted) return <div className="w-full h-full bg-[#E8E1F0]" />;
 
@@ -248,6 +293,7 @@ export function MapViewport() {
           <directionalLight position={[10, 20, 10]} intensity={1.2} castShadow shadow-mapSize={[1024, 1024]} />
           <Environment preset="city" />
 
+          {/* Ground */}
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
             <planeGeometry args={[200, 200]} />
             <meshStandardMaterial color="#f0f0f0" />
@@ -263,6 +309,8 @@ export function MapViewport() {
                 viewMode={viewMode}
                 setViewMode={setViewMode}
                 controlsRef={controlsRef}
+                customSettings={avatarSettings}
+                onAvatarClick={() => setIsCustomizing(true)}
               />
             );
             if (item.type === 'building') return <Building key={item.id} item={item} />;
@@ -275,6 +323,67 @@ export function MapViewport() {
         </Canvas>
       </Suspense>
 
+      {/* Avatar Customization Dialog */}
+      <Dialog open={isCustomizing} onOpenChange={setIsCustomizing}>
+        <DialogContent className="rounded-3xl sm:max-w-[400px]">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-2xl font-headline">
+              <Settings className="w-6 h-6 text-primary" />
+              Customize Avatar
+            </DialogTitle>
+            <DialogDescription>
+              Adjust your avatar's scale and upload custom 3D models.
+            </DialogDescription>
+          </DialogHeader>
+
+          <div className="grid gap-6 py-4">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <Label className="flex items-center gap-2">
+                  <Ruler className="w-4 h-4" /> Avatar Scale
+                </Label>
+                <span className="text-sm font-bold font-mono text-primary">{avatarSettings.scale.toFixed(1)}x</span>
+              </div>
+              <Slider 
+                value={[avatarSettings.scale]} 
+                onValueChange={(v) => setAvatarSettings(prev => ({ ...prev, scale: v[0] }))}
+                min={0.5}
+                max={3}
+                step={0.1}
+              />
+            </div>
+
+            <div className="space-y-4">
+              <Label className="flex items-center gap-2">
+                <Upload className="w-4 h-4" /> 3D Model (.GLB / .GLTF)
+              </Label>
+              <div className="relative">
+                <input 
+                  type="file" 
+                  accept=".glb,.gltf" 
+                  onChange={handleFileUpload}
+                  className="hidden" 
+                  id="avatar-upload"
+                />
+                <label 
+                  htmlFor="avatar-upload"
+                  className="flex flex-col items-center justify-center border-2 border-dashed rounded-2xl p-6 hover:bg-muted/50 cursor-pointer transition-colors"
+                >
+                  <Upload className="w-8 h-8 text-muted-foreground mb-2" />
+                  <span className="text-sm font-medium">Click to upload 3D model</span>
+                  <p className="text-[10px] text-muted-foreground mt-1">GLTF or GLB files with animations supported</p>
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <DialogFooter>
+            <Button onClick={() => setIsCustomizing(false)} className="w-full rounded-xl">Save Changes</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* Controls Help */}
       <div className="absolute bottom-4 left-4 flex flex-col gap-2 pointer-events-none">
         <div className="bg-card/90 backdrop-blur-md border rounded-2xl p-4 shadow-xl flex flex-col gap-2 pointer-events-auto">
           <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest border-b pb-1 mb-1">Avatar Controls</div>
@@ -298,8 +407,8 @@ export function MapViewport() {
               <span className="text-muted-foreground">Sprint</span>
             </div>
             <div className="flex items-center gap-2 text-[11px] font-medium">
-              <span className="text-primary font-bold">Double-Click Avatar</span>
-              <span className="text-muted-foreground">First Person</span>
+              <span className="text-primary font-bold">Click Avatar</span>
+              <span className="text-muted-foreground">Customize</span>
             </div>
           </div>
         </div>
