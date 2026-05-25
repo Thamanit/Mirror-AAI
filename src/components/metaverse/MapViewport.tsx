@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState, useEffect, Suspense, useRef } from 'react';
@@ -383,7 +382,7 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
                       <Label className="flex items-center gap-2 font-bold"><Ruler className="w-4 h-4 text-secondary" /> Scale</Label>
-                      <span className="text-xs font-mono font-bold">{activeBuilding?.scale.toFixed(1)}x</span>
+                      <span className="text-xs font-mono font-bold">{(activeBuilding?.scale ?? 1).toFixed(1)}x</span>
                     </div>
                     <Slider 
                       value={[activeBuilding?.scale ?? 1]} 
@@ -394,7 +393,7 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
                       <Label className="flex items-center gap-2 font-bold"><Sun className="w-4 h-4 text-secondary" /> Brightness</Label>
-                      <span className="text-xs font-mono font-bold">{activeBuilding?.intensity?.toFixed(1) ?? "1.0"}x</span>
+                      <span className="text-xs font-mono font-bold">{(activeBuilding?.intensity ?? 1).toFixed(1)}x</span>
                     </div>
                     <Slider 
                       value={[activeBuilding?.intensity ?? 1]} 
