@@ -91,7 +91,7 @@ function Player({
   const velocity = useRef(new THREE.Vector3());
   const isGrounded = useRef(true);
   
-  // FPS Camera Rotation State (Manual)
+  // FPS Camera Rotation State (Manual control to avoid OrbitControls fighting)
   const rotation = useRef({ yaw: 0, pitch: 0 });
   const isMouseDown = useRef(false);
 
@@ -114,12 +114,18 @@ function Player({
     };
 
     // Manual FPS Rotation Handling
-    const handleMouseDown = () => { if (viewMode === 'first') isMouseDown.current = true; };
-    const handleMouseUp = () => { isMouseDown.current = false; };
+    const handleMouseDown = (e: MouseEvent) => {
+      if (viewMode === 'first' && e.button === 0) isMouseDown.current = true;
+    };
+    const handleMouseUp = () => {
+      isMouseDown.current = false;
+    };
     const handleMouseMove = (e: MouseEvent) => {
       if (viewMode === 'first' && isMouseDown.current) {
+        // Manual rotation logic
         rotation.current.yaw -= e.movementX * 0.003;
         rotation.current.pitch -= e.movementY * 0.003;
+        // Limit pitch to prevent flipping
         rotation.current.pitch = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, rotation.current.pitch));
       }
     };
@@ -142,13 +148,14 @@ function Player({
   useFrame((state, delta) => {
     if (!groupRef.current) return;
 
+    // Use fixed time step for physics stability
     const dt = Math.min(delta, 0.1);
     const currentSpeed = keys.current['shift'] ? SPRINT_SPEED : WALK_SPEED;
     
-    // 1. Calculate direction based on camera
+    // 1. Calculate direction based on camera orientation
     const forward = new THREE.Vector3();
     camera.getWorldDirection(forward);
-    forward.y = 0; 
+    forward.y = 0; // Lock to ground plane
     forward.normalize();
     
     const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
@@ -191,6 +198,7 @@ function Player({
       groupRef.current.position.x = nextX;
       groupRef.current.position.z = nextZ;
       
+      // Rotate model only in third person to avoid jitter in first person
       if (viewMode === 'third') {
         const targetRotation = Math.atan2(moveDir.x, moveDir.z);
         groupRef.current.rotation.y = THREE.MathUtils.lerp(groupRef.current.rotation.y, targetRotation, 0.15);
@@ -221,18 +229,24 @@ function Player({
       isGrounded.current = false;
     }
 
-    // 3. Camera Sync - THE MOST IMPORTANT PART
+    // 3. Camera Sync - TRUE FPS LOGIC
     const headPos = new THREE.Vector3(groupRef.current.position.x, groupRef.current.position.y + 1.8, groupRef.current.position.z);
     
     if (viewMode === 'first') {
-      // Disable OrbitControls effectively by locking camera here
+      // 1. Disable OrbitControls entirely to prevent fighting
       if (controlsRef.current) controlsRef.current.enabled = false;
       
+      // 2. Lock camera to head position instantly
       camera.position.copy(headPos);
+      
+      // 3. Manually apply rotation (Yaw/Pitch) using YXZ order for stable FPS look
       camera.rotation.set(rotation.current.pitch, rotation.current.yaw, 0, 'YXZ');
+      
     } else {
+      // Re-enable OrbitControls for Third Person
       if (controlsRef.current) {
         controlsRef.current.enabled = true;
+        // Smoothly follow character target
         controlsRef.current.target.lerp(headPos, 0.2);
       }
     }
@@ -313,6 +327,7 @@ export function MapViewport() {
           <directionalLight position={[10, 20, 10]} intensity={1.2} castShadow shadow-mapSize={[1024, 1024]} />
           <Environment preset="city" />
 
+          {/* Ground Plane */}
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
             <planeGeometry args={[200, 200]} />
             <meshStandardMaterial color="#f0f0f0" />
@@ -340,6 +355,7 @@ export function MapViewport() {
         </Canvas>
       </Suspense>
 
+      {/* Control Guide Overlay */}
       <div className="absolute bottom-4 left-4 flex flex-col gap-2 pointer-events-none">
         <div className="bg-card/90 backdrop-blur-md border rounded-2xl p-4 shadow-xl flex flex-col gap-2 pointer-events-auto">
           <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest border-b pb-1 mb-1">Avatar Controls</div>
