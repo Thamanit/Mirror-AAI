@@ -10,6 +10,7 @@ import { Building, type MapItem } from './Building';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
+import { Input } from '@/components/ui/input';
 import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 
@@ -360,7 +361,19 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
                       <Label className="flex items-center gap-2 font-bold"><Ruler className="w-4 h-4 text-primary" /> Scale</Label>
-                      <span className="text-xs font-mono font-bold">{avatarSettings.scale.toFixed(1)}x</span>
+                      <div className="flex items-center gap-1">
+                        <Input 
+                          type="number" 
+                          value={avatarSettings.scale} 
+                          onChange={(e) => {
+                            const val = parseFloat(e.target.value);
+                            if (!isNaN(val)) setAvatarSettings(prev => ({ ...prev, scale: val }));
+                          }}
+                          className="w-16 h-7 text-xs px-1 text-center font-mono font-bold"
+                          step="0.1"
+                        />
+                        <span className="text-[10px] font-bold">x</span>
+                      </div>
                     </div>
                     <Slider 
                       value={[avatarSettings.scale]} 
@@ -382,7 +395,19 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
                       <Label className="flex items-center gap-2 font-bold"><Ruler className="w-4 h-4 text-secondary" /> Scale</Label>
-                      <span className="text-xs font-mono font-bold">{(activeBuilding?.scale ?? 1).toFixed(1)}x</span>
+                      <div className="flex items-center gap-1">
+                        <Input 
+                          type="number" 
+                          value={activeBuilding?.scale || 1} 
+                          onChange={(e) => {
+                            const val = parseFloat(e.target.value);
+                            if (!isNaN(val) && editingBuildingId) onUpdateItem(editingBuildingId, { scale: val });
+                          }}
+                          className="w-16 h-7 text-xs px-1 text-center font-mono font-bold"
+                          step="0.1"
+                        />
+                        <span className="text-[10px] font-bold">x</span>
+                      </div>
                     </div>
                     <Slider 
                       value={[activeBuilding?.scale ?? 1]} 
@@ -393,7 +418,19 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
                       <Label className="flex items-center gap-2 font-bold"><Sun className="w-4 h-4 text-secondary" /> Brightness</Label>
-                      <span className="text-xs font-mono font-bold">{(activeBuilding?.intensity ?? 1).toFixed(1)}x</span>
+                      <div className="flex items-center gap-1">
+                        <Input 
+                          type="number" 
+                          value={activeBuilding?.intensity || 1} 
+                          onChange={(e) => {
+                            const val = parseFloat(e.target.value);
+                            if (!isNaN(val) && editingBuildingId) onUpdateItem(editingBuildingId, { intensity: val });
+                          }}
+                          className="w-16 h-7 text-xs px-1 text-center font-mono font-bold"
+                          step="0.1"
+                        />
+                        <span className="text-[10px] font-bold">x</span>
+                      </div>
                     </div>
                     <Slider 
                       value={[activeBuilding?.intensity ?? 1]} 
