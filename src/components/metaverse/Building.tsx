@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { Suspense, useMemo } from 'react';
@@ -18,21 +17,29 @@ export interface MapItem {
 }
 
 function FBXModel({ url, scale }: { url: string, scale: number }) {
+  // useFBX will load the model along with its embedded textures/materials
   const fbx = useFBX(url);
   
-  // Clone the model so each instance can have its own scale and properties
+  // Clone the model and ensure every mesh part supports shadows and realistic materials
   const cloned = useMemo(() => {
     const s = fbx.clone();
     s.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         child.castShadow = true;
         child.receiveShadow = true;
+        
+        // Ensure standard materials react properly to the city environment
+        if ((child as THREE.Mesh).material) {
+          const mat = (child as THREE.Mesh).material as THREE.MeshStandardMaterial;
+          if (mat.map) mat.map.colorSpace = THREE.SRGBColorSpace;
+          mat.needsUpdate = true;
+        }
       }
     });
     return s;
   }, [fbx]);
 
-  // FBX files often need a 0.01 normalization scale, then multiplied by user scale
+  // Normalize scale (FBX often defaults to cm, so 0.01 converts to meters)
   const finalScale = 0.01 * scale;
 
   return (
@@ -67,7 +74,7 @@ export function Building({
           <Suspense fallback={
             <mesh position={[0, (item.scale * 1.5) / 2, 0]}>
               <boxGeometry args={[item.scale * 2, item.scale * 1.5, item.scale * 2]} />
-              <meshStandardMaterial color={item.color} transparent opacity={0.5} />
+              <meshStandardMaterial color={item.color} transparent opacity={0.3} />
             </mesh>
           }>
             <FBXModel url={item.modelUrl} scale={item.scale} />

@@ -20,14 +20,23 @@ interface AvatarModelProps {
 }
 
 function CustomModel({ url, isMoving, isSprinting }: { url: string, isMoving: boolean, isSprinting: boolean }) {
-  // Use try-catch or suspense handling for external models
   const { scene, animations } = useGLTF(url);
   const { actions, names } = useAnimations(animations, scene);
 
   useEffect(() => {
+    // Enable shadows and proper material handling for custom GLB models
+    scene.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+        if ((child as THREE.Mesh).material) {
+          ((child as THREE.Mesh).material as THREE.MeshStandardMaterial).needsUpdate = true;
+        }
+      }
+    });
+
     if (!names.length || !actions) return;
     
-    // Try to find common animation names
     const idleAnim = names.find(n => n.toLowerCase().includes('idle')) || names[0];
     const walkAnim = names.find(n => n.toLowerCase().includes('walk')) || names[0];
     const runAnim = names.find(n => n.toLowerCase().includes('run')) || names.find(n => n.toLowerCase().includes('walk')) || names[0];
@@ -38,9 +47,9 @@ function CustomModel({ url, isMoving, isSprinting }: { url: string, isMoving: bo
       actions[currentAnim]?.reset().fadeIn(0.2).play();
       return () => { actions[currentAnim]?.fadeOut(0.2); };
     }
-  }, [isMoving, isSprinting, actions, names, url]);
+  }, [isMoving, isSprinting, actions, names, url, scene]);
 
-  return <primitive object={scene} castShadow />;
+  return <primitive object={scene} />;
 }
 
 export function AvatarModel({ 
@@ -108,7 +117,7 @@ export function AvatarModel({
       scale={[scale, scale, scale]}
     >
       {modelUrl ? (
-        <React.Suspense fallback={<mesh><boxGeometry args={[0.5, 1.8, 0.5]} /><meshStandardMaterial color="gray" /></mesh>}>
+        <React.Suspense fallback={<mesh><boxGeometry args={[0.5, 1.8, 0.5]} /><meshStandardMaterial color="gray" transparent opacity={0.5} /></mesh>}>
            <CustomModel url={modelUrl} isMoving={isMoving} isSprinting={isSprinting} />
         </React.Suspense>
       ) : (
