@@ -6,10 +6,10 @@ import {
   Users,
   Box,
   Settings,
-  User,
   LayoutGrid,
   Map as MapIcon,
-  Bot
+  Bot,
+  PlusCircle
 } from "lucide-react"
 
 import {
@@ -25,8 +25,36 @@ import {
   SidebarGroupContent,
 } from "@/components/ui/sidebar"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+  DialogFooter,
+} from "@/components/ui/dialog"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { MapItem } from "./Building"
 
-export function MetaverseSidebar() {
+interface MetaverseSidebarProps {
+  onAddBuilding: (name: string) => void;
+}
+
+export function MetaverseSidebar({ onAddBuilding }: MetaverseSidebarProps) {
+  const [newBuildingName, setNewBuildingName] = React.useState("")
+  const [isDialogOpen, setIsDialogOpen] = React.useState(false)
+
+  const handleCreate = () => {
+    if (newBuildingName.trim()) {
+      onAddBuilding(newBuildingName)
+      setNewBuildingName("")
+      setIsDialogOpen(false)
+    }
+  }
+
   return (
     <Sidebar collapsible="icon" className="border-r border-border/50">
       <SidebarHeader className="p-4">
@@ -49,6 +77,44 @@ export function MetaverseSidebar() {
                   <span>World Map</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
+              
+              <SidebarMenuItem>
+                <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                  <DialogTrigger asChild>
+                    <SidebarMenuButton tooltip="Create Building" className="text-primary hover:text-primary hover:bg-primary/10">
+                      <PlusCircle className="w-5 h-5" />
+                      <span>New Building</span>
+                    </SidebarMenuButton>
+                  </DialogTrigger>
+                  <DialogContent className="rounded-3xl">
+                    <DialogHeader>
+                      <DialogTitle className="text-2xl font-headline">Create New Building</DialogTitle>
+                      <DialogDescription>
+                        Give your new building a name to identify it in the metaverse.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4">
+                      <div className="grid gap-2">
+                        <Label htmlFor="building-name">Building Name</Label>
+                        <Input 
+                          id="building-name" 
+                          placeholder="e.g. My Awesome Villa" 
+                          value={newBuildingName}
+                          onChange={(e) => setNewBuildingName(e.target.value)}
+                          className="rounded-xl"
+                          onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
+                        />
+                      </div>
+                    </div>
+                    <DialogFooter>
+                      <Button onClick={handleCreate} className="w-full rounded-xl bg-primary text-white h-12">
+                        Deploy Building
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </SidebarMenuItem>
+
               <SidebarMenuItem>
                 <SidebarMenuButton tooltip="Asset Library">
                   <Box />

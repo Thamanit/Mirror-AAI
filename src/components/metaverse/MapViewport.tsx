@@ -234,7 +234,11 @@ function Robot({ item }: { item: MapItem }) {
   );
 }
 
-export function MapViewport() {
+interface MapViewportProps {
+  items: MapItem[];
+}
+
+export function MapViewport({ items }: MapViewportProps) {
   const { toast } = useToast();
   const [mounted, setMounted] = useState(false);
   const [viewMode, setViewMode] = useState<'third' | 'first'>('third');
@@ -246,15 +250,6 @@ export function MapViewport() {
   
   const controlsRef = useRef<any>(null);
   
-  const [items] = useState<MapItem[]>([
-    { id: '1', type: 'building', x: -10, z: -10, scale: 3, name: 'Main HQ', color: '#6d28d9' },
-    { id: '2', type: 'avatar', x: 0, z: 0, scale: 1, name: 'You (John)', color: '#7c3aed' },
-    { id: '3', type: 'robot', x: 5, z: -5, scale: 1.2, name: 'Helper Bot', color: '#ffffff' },
-    { id: '4', type: 'avatar', x: -3, z: 4, scale: 1, name: 'Ami', color: '#db2777' },
-    { id: '5', type: 'building', x: 12, z: 12, scale: 4, name: 'Social Hub', color: '#4f46e5' },
-    { id: '6', type: 'building', x: 5, z: 8, scale: 1.5, name: 'Small Villa', color: '#059669' },
-  ]);
-
   useEffect(() => {
     setMounted(true);
   }, []);
