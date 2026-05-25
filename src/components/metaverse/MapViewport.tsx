@@ -17,22 +17,10 @@ type MapItem = {
   color: string;
 };
 
-function Building({ item }: { item: MapItem }) {
-  return (
-    <group position={[item.x, (item.scale * 1.5) / 2, item.z]}>
-      <mesh castShadow receiveShadow>
-        <boxGeometry args={[item.scale * 2, item.scale * 1.5, item.scale * 2]} />
-        <meshStandardMaterial color={item.color} />
-      </mesh>
-      <Html position={[0, (item.scale * 1.5) / 2 + 0.5, 0]} center>
-        <div className="bg-black/80 text-white px-2 py-1 rounded text-[10px] whitespace-nowrap font-bold pointer-events-none select-none">
-          {item.name}
-        </div>
-      </Html>
-    </group>
-  );
-}
-
+/**
+ * AvatarModel - ส่วนที่ควบคุมรูปลักษณ์ของตัวละคร
+ * หากคุณมีไฟล์ .GLB สามารถใช้ useGLTF จาก @react-three/drei มาใส่แทนที่กลุ่ม Mesh เหล่านี้ได้
+ */
 function AvatarModel({ 
   color, 
   name, 
@@ -49,23 +37,71 @@ function AvatarModel({
   if (!visible) return null;
 
   return (
-    <group position={[0, 1, 0]} onDoubleClick={onDoubleClick}>
-      <Float speed={isUser ? 0 : 2} rotationIntensity={isUser ? 0 : 0.5} floatIntensity={isUser ? 0 : 1}>
-        <mesh castShadow>
-          <capsuleGeometry args={[0.4, 0.8, 4, 16]} />
-          <meshStandardMaterial color={color} />
-        </mesh>
-        <mesh position={[0, 0.8, 0]} castShadow>
-          <sphereGeometry args={[0.3, 16, 16]} />
-          <meshStandardMaterial color={color} />
-        </mesh>
+    <group position={[0, 0, 0]} onDoubleClick={onDoubleClick}>
+      {/* ส่วนตัวละคร */}
+      <Float speed={isUser ? 0 : 1.5} rotationIntensity={isUser ? 0 : 0.2} floatIntensity={isUser ? 0 : 0.5}>
+        <group position={[0, 0.9, 0]}>
+          {/* ลำตัว (Body) */}
+          <mesh castShadow>
+            <boxGeometry args={[0.6, 0.8, 0.3]} />
+            <meshStandardMaterial color={color} />
+          </mesh>
+          
+          {/* ส่วนหัว (Head) */}
+          <mesh position={[0, 0.7, 0]} castShadow>
+            <boxGeometry args={[0.45, 0.45, 0.4]} />
+            <meshStandardMaterial color={color} />
+          </mesh>
+
+          {/* แขนซ้าย (Left Arm) */}
+          <mesh position={[-0.4, 0.1, 0]} castShadow>
+            <boxGeometry args={[0.15, 0.6, 0.15]} />
+            <meshStandardMaterial color={color} />
+          </mesh>
+
+          {/* แขนขวา (Right Arm) */}
+          <mesh position={[0.4, 0.1, 0]} castShadow>
+            <boxGeometry args={[0.15, 0.6, 0.15]} />
+            <meshStandardMaterial color={color} />
+          </mesh>
+
+          {/* ดวงตา (Eyes) - เพื่อให้รู้ทิศทางด้านหน้า */}
+          <group position={[0, 0.75, 0.2]}>
+            <mesh position={[-0.12, 0, 0]}>
+              <sphereGeometry args={[0.05, 8, 8]} />
+              <meshBasicMaterial color="white" />
+            </mesh>
+            <mesh position={[0.12, 0, 0]}>
+              <sphereGeometry args={[0.05, 8, 8]} />
+              <meshBasicMaterial color="white" />
+            </mesh>
+          </group>
+        </group>
       </Float>
-      <Html position={[0, 1.8, 0]} center>
+
+      {/* ป้ายชื่อ (Name Tag) */}
+      <Html position={[0, 2.2, 0]} center>
         <div className="flex flex-col items-center gap-1 pointer-events-none select-none">
           <div className={`${isUser ? 'bg-secondary' : 'bg-primary'} text-white px-2 py-0.5 rounded-full text-[10px] font-bold shadow-lg whitespace-nowrap`}>
             {name}
           </div>
           <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse border border-white" />
+        </div>
+      </Html>
+    </group>
+  );
+}
+
+function Building({ item }: { item: MapItem }) {
+  return (
+    <group position={[item.x, (item.scale * 1.5) / 2, item.z]}>
+      <mesh castShadow receiveShadow>
+        <boxGeometry args={[item.scale * 2, item.scale * 1.5, item.scale * 2]} />
+        <meshStandardMaterial color={item.color} />
+      </mesh>
+      <Html position={[0, (item.scale * 1.5) / 2 + 0.5, 0]} center>
+        <div className="bg-black/80 text-white px-2 py-1 rounded text-[10px] whitespace-nowrap font-bold pointer-events-none select-none">
+          {item.name}
         </div>
       </Html>
     </group>
@@ -113,7 +149,6 @@ function Player({
       keys.current[e.key.toLowerCase()] = false;
     };
 
-    // Manual FPS Rotation Handling
     const handleMouseDown = (e: MouseEvent) => {
       if (viewMode === 'first' && e.button === 0) isMouseDown.current = true;
     };
@@ -122,10 +157,8 @@ function Player({
     };
     const handleMouseMove = (e: MouseEvent) => {
       if (viewMode === 'first' && isMouseDown.current) {
-        // Manual rotation logic
         rotation.current.yaw -= e.movementX * 0.003;
         rotation.current.pitch -= e.movementY * 0.003;
-        // Limit pitch to prevent flipping
         rotation.current.pitch = Math.max(-Math.PI / 2.2, Math.min(Math.PI / 2.2, rotation.current.pitch));
       }
     };
@@ -148,23 +181,22 @@ function Player({
   useFrame((state, delta) => {
     if (!groupRef.current) return;
 
-    // Use fixed time step for physics stability
     const dt = Math.min(delta, 0.1);
     const currentSpeed = keys.current['shift'] ? SPRINT_SPEED : WALK_SPEED;
     
     // 1. Calculate direction based on camera orientation
     const forward = new THREE.Vector3();
     camera.getWorldDirection(forward);
-    forward.y = 0; // Lock to ground plane
+    forward.y = 0; 
     forward.normalize();
     
     const right = new THREE.Vector3().crossVectors(forward, new THREE.Vector3(0, 1, 0)).normalize();
 
     const moveDir = new THREE.Vector3(0, 0, 0);
-    if (keys.current['w']) moveDir.add(forward);
-    if (keys.current['s']) moveDir.sub(forward);
-    if (keys.current['a']) moveDir.sub(right);
-    if (keys.current['d']) moveDir.add(right);
+    if (keys.current['w'] || keys.current['arrowup']) moveDir.add(forward);
+    if (keys.current['s'] || keys.current['arrowdown']) moveDir.sub(forward);
+    if (keys.current['a'] || keys.current['arrowleft']) moveDir.sub(right);
+    if (keys.current['d'] || keys.current['arrowright']) moveDir.add(right);
 
     if (moveDir.length() > 0) {
       moveDir.normalize().multiplyScalar(currentSpeed * dt);
@@ -173,7 +205,6 @@ function Player({
       let nextZ = groupRef.current.position.z + moveDir.z;
       const currentY = groupRef.current.position.y;
 
-      // Simple Collision check
       for (const obj of obstacles) {
         if (obj.id === item.id) continue;
         let isColliding = false;
@@ -198,7 +229,6 @@ function Player({
       groupRef.current.position.x = nextX;
       groupRef.current.position.z = nextZ;
       
-      // Rotate model only in third person to avoid jitter in first person
       if (viewMode === 'third') {
         const targetRotation = Math.atan2(moveDir.x, moveDir.z);
         groupRef.current.rotation.y = THREE.MathUtils.lerp(groupRef.current.rotation.y, targetRotation, 0.15);
@@ -229,24 +259,16 @@ function Player({
       isGrounded.current = false;
     }
 
-    // 3. Camera Sync - TRUE FPS LOGIC
+    // 3. Camera Sync - True FPS Logic
     const headPos = new THREE.Vector3(groupRef.current.position.x, groupRef.current.position.y + 1.8, groupRef.current.position.z);
     
     if (viewMode === 'first') {
-      // 1. Disable OrbitControls entirely to prevent fighting
       if (controlsRef.current) controlsRef.current.enabled = false;
-      
-      // 2. Lock camera to head position instantly
       camera.position.copy(headPos);
-      
-      // 3. Manually apply rotation (Yaw/Pitch) using YXZ order for stable FPS look
       camera.rotation.set(rotation.current.pitch, rotation.current.yaw, 0, 'YXZ');
-      
     } else {
-      // Re-enable OrbitControls for Third Person
       if (controlsRef.current) {
         controlsRef.current.enabled = true;
-        // Smoothly follow character target
         controlsRef.current.target.lerp(headPos, 0.2);
       }
     }
@@ -327,7 +349,6 @@ export function MapViewport() {
           <directionalLight position={[10, 20, 10]} intensity={1.2} castShadow shadow-mapSize={[1024, 1024]} />
           <Environment preset="city" />
 
-          {/* Ground Plane */}
           <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
             <planeGeometry args={[200, 200]} />
             <meshStandardMaterial color="#f0f0f0" />
@@ -355,7 +376,6 @@ export function MapViewport() {
         </Canvas>
       </Suspense>
 
-      {/* Control Guide Overlay */}
       <div className="absolute bottom-4 left-4 flex flex-col gap-2 pointer-events-none">
         <div className="bg-card/90 backdrop-blur-md border rounded-2xl p-4 shadow-xl flex flex-col gap-2 pointer-events-auto">
           <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest border-b pb-1 mb-1">Avatar Controls</div>
@@ -381,14 +401,6 @@ export function MapViewport() {
             <div className="flex items-center gap-2 text-[11px] font-medium">
               <span className="text-primary font-bold">Double-Click Avatar</span>
               <span className="text-muted-foreground">First Person</span>
-            </div>
-            <div className="flex items-center gap-2 text-[11px] font-medium">
-              <span className="text-primary font-bold">Left-Click Drag</span>
-              <span className="text-muted-foreground">Look Around</span>
-            </div>
-            <div className="flex items-center gap-2 text-[11px] font-medium">
-              <kbd className="bg-muted px-1.5 py-0.5 rounded border shadow-sm text-[10px] text-center">Esc</kbd>
-              <span className="text-muted-foreground">Exit First Person</span>
             </div>
           </div>
         </div>
