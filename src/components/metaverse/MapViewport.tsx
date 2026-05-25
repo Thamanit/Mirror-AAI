@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState, useEffect, Suspense, useRef } from 'react';
@@ -28,7 +27,7 @@ function Player({
   setViewMode,
   controlsRef,
   customSettings,
-  onAvatarClick
+  onAvatarRightClick
 }: { 
   item: MapItem, 
   obstacles: MapItem[],
@@ -36,7 +35,7 @@ function Player({
   setViewMode: (mode: 'third' | 'first') => void,
   controlsRef: React.RefObject<any>,
   customSettings: { scale: number, modelUrl: string | null },
-  onAvatarClick: () => void
+  onAvatarRightClick: () => void
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const { camera, gl } = useThree();
@@ -99,7 +98,7 @@ function Player({
     const currentSpeed = sprintActive ? SPRINT_SPEED : WALK_SPEED;
     setIsSprinting(sprintActive);
     
-    // Get direction from camera for movement, project onto floor
+    // Manual FPS Movement direction calculation
     const forward = new THREE.Vector3();
     camera.getWorldDirection(forward);
     forward.y = 0; 
@@ -148,7 +147,7 @@ function Player({
       groupRef.current.position.x = nextX;
       groupRef.current.position.z = nextZ;
       
-      // Update orientation in third person only
+      // Update orientation in third person only to prevent FPS jitter
       if (viewMode === 'third') {
         const targetRotation = Math.atan2(moveDir.x, moveDir.z);
         groupRef.current.rotation.y = THREE.MathUtils.lerp(groupRef.current.rotation.y, targetRotation, 0.15);
@@ -206,7 +205,7 @@ function Player({
         scale={customSettings.scale}
         modelUrl={customSettings.modelUrl}
         onDoubleClick={() => setViewMode('first')}
-        onClick={onAvatarClick}
+        onRightClick={onAvatarRightClick}
       />
     </group>
   );
@@ -310,7 +309,7 @@ export function MapViewport() {
                 setViewMode={setViewMode}
                 controlsRef={controlsRef}
                 customSettings={avatarSettings}
-                onAvatarClick={() => setIsCustomizing(true)}
+                onAvatarRightClick={() => setIsCustomizing(true)}
               />
             );
             if (item.type === 'building') return <Building key={item.id} item={item} />;
@@ -407,7 +406,7 @@ export function MapViewport() {
               <span className="text-muted-foreground">Sprint</span>
             </div>
             <div className="flex items-center gap-2 text-[11px] font-medium">
-              <span className="text-primary font-bold">Click Avatar</span>
+              <span className="text-primary font-bold">Right Click</span>
               <span className="text-muted-foreground">Customize</span>
             </div>
           </div>

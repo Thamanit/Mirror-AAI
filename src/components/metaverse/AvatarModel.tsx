@@ -1,8 +1,7 @@
-
 "use client"
 
-import React, { useRef, useEffect, useState } from 'react';
-import { useFrame, useLoader } from '@react-three/fiber';
+import React, { useRef, useEffect } from 'react';
+import { useFrame } from '@react-three/fiber';
 import { Html, useGLTF, useAnimations } from '@react-three/drei';
 import * as THREE from 'three';
 
@@ -16,21 +15,28 @@ interface AvatarModelProps {
   isGrounded?: boolean;
   scale?: number;
   modelUrl?: string | null;
+  onRightClick?: () => void;
   onDoubleClick?: () => void;
-  onClick?: () => void;
 }
 
 function CustomModel({ url, isMoving, isSprinting }: { url: string, isMoving: boolean, isSprinting: boolean }) {
+  // Use try-catch or suspense handling for external models
   const { scene, animations } = useGLTF(url);
   const { actions, names } = useAnimations(animations, scene);
 
   useEffect(() => {
-    // Attempt to play a walking or idle animation if they exist
-    const animName = isMoving ? (names.find(n => n.toLowerCase().includes('walk')) || names[0]) : (names.find(n => n.toLowerCase().includes('idle')) || names[0]);
+    if (!names.length || !actions) return;
     
-    if (animName && actions[animName]) {
-      actions[animName]?.reset().fadeIn(0.5).play();
-      return () => { actions[animName]?.fadeOut(0.5); };
+    // Try to find common animation names
+    const idleAnim = names.find(n => n.toLowerCase().includes('idle')) || names[0];
+    const walkAnim = names.find(n => n.toLowerCase().includes('walk')) || names[0];
+    const runAnim = names.find(n => n.toLowerCase().includes('run')) || names.find(n => n.toLowerCase().includes('walk')) || names[0];
+
+    const currentAnim = isMoving ? (isSprinting ? runAnim : walkAnim) : idleAnim;
+    
+    if (currentAnim && actions[currentAnim]) {
+      actions[currentAnim]?.reset().fadeIn(0.2).play();
+      return () => { actions[currentAnim]?.fadeOut(0.2); };
     }
   }, [isMoving, isSprinting, actions, names, url]);
 
@@ -47,8 +53,8 @@ export function AvatarModel({
   isGrounded = true,
   scale = 1,
   modelUrl = null,
-  onDoubleClick,
-  onClick
+  onRightClick,
+  onDoubleClick
 }: AvatarModelProps) {
   const bodyRef = useRef<THREE.Group>(null);
   const leftArmRef = useRef<THREE.Mesh>(null);
@@ -57,7 +63,7 @@ export function AvatarModel({
   const rightLegRef = useRef<THREE.Mesh>(null);
 
   useFrame((state) => {
-    if (!visible || modelUrl) return; // Skip procedural anim if using custom model
+    if (!visible || modelUrl) return; 
     const t = state.clock.getElapsedTime();
     
     if (isMoving && isGrounded) {
@@ -92,8 +98,13 @@ export function AvatarModel({
 
   return (
     <group 
+      onContextMenu={(e) => { 
+        e.stopPropagation(); 
+        // @ts-ignore
+        e.nativeEvent.preventDefault();
+        onRightClick?.(); 
+      }}
       onDoubleClick={(e) => { e.stopPropagation(); onDoubleClick?.(); }}
-      onClick={(e) => { e.stopPropagation(); onClick?.(); }}
       scale={[scale, scale, scale]}
     >
       {modelUrl ? (
@@ -114,7 +125,7 @@ export function AvatarModel({
             <meshStandardMaterial color={color} />
           </mesh>
 
-          {/* Left Arm */}
+          {/* Arms */}
           <group position={[-0.35, 1.4, 0]} ref={leftArmRef}>
             <mesh position={[0, -0.25, 0]} castShadow>
               <boxGeometry args={[0.12, 0.5, 0.12]} />
@@ -122,7 +133,6 @@ export function AvatarModel({
             </mesh>
           </group>
 
-          {/* Right Arm */}
           <group position={[0.35, 1.4, 0]} ref={rightArmRef}>
             <mesh position={[0, -0.25, 0]} castShadow>
               <boxGeometry args={[0.12, 0.5, 0.12]} />
@@ -159,7 +169,7 @@ export function AvatarModel({
         </group>
       )}
 
-      <Html position={[0, 2.3 / scale, 0]} center>
+      <Html position={[0, 2.3, 0]} center>
         <div className="flex flex-col items-center gap-1 pointer-events-none select-none">
           <div className={`${isUser ? 'bg-secondary' : 'bg-primary'} text-white px-2 py-0.5 rounded-full text-[10px] font-bold shadow-lg whitespace-nowrap`}>
             {name}
