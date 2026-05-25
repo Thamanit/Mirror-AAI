@@ -1,7 +1,7 @@
 
 "use client"
 
-import React, { useState, useEffect, Suspense, useRef } from 'react';
+import React, { useState, useEffect, Suspense, useRef, useMemo } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, PerspectiveCamera, Environment, ContactShadows, Float, Html } from '@react-three/drei';
 import { Bot, Zap, Settings, Upload, Ruler, Sun, X } from 'lucide-react';
@@ -17,7 +17,6 @@ import { useToast } from '@/hooks/use-toast';
 
 function Player({ 
   item, 
-  obstacles, 
   viewMode, 
   setViewMode,
   controlsRef,
@@ -25,7 +24,6 @@ function Player({
   onAvatarRightClick
 }: { 
   item: MapItem, 
-  obstacles: MapItem[],
   viewMode: 'third' | 'first',
   setViewMode: (mode: 'third' | 'first') => void,
   controlsRef: React.RefObject<any>,
@@ -33,10 +31,10 @@ function Player({
   onAvatarRightClick: () => void
 }) {
   const groupRef = useRef<THREE.Group>(null);
-  const { camera, gl } = useThree();
+  const { camera, gl, scene } = useThree();
   const keys = useRef<{ [key: string]: boolean }>({});
   const velocity = useRef(new THREE.Vector3());
-  const isGrounded = useRef(true);
+  const [isGrounded, setIsGrounded] = useState(true);
   
   const [isMoving, setIsMoving] = useState(false);
   const [isSprinting, setIsSprinting] = useState(false);
@@ -46,7 +44,11 @@ function Player({
 
   // Constants
   const GRAVITY = 0.008;
-  const BOUNCE_INTENSITY = 0.05;
+  const STEP_HEIGHT = 0.3; // Allow stepping over small obstacles/stairs
+
+  // Raycasters for Physics
+  const downRaycaster = useMemo(() => new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0), 0, 10), []);
+  const forwardRaycaster = useMemo(() => new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, 0, 1), 0, 1), []);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -86,12 +88,10 @@ function Player({
     if (!groupRef.current) return;
 
     const dt = Math.min(delta, 0.1);
-    
-    // Scale movement speed based on player scale
     const playerScale = customSettings.scale || 1;
     const walkBase = 6 * playerScale;
     const sprintBase = 12 * playerScale;
-    const jumpForce = 0.22 * Math.sqrt(playerScale); // Jump height scaling
+    const jumpForce = 0.22 * Math.sqrt(playerScale);
     
     const sprintActive = keys.current['shift'];
     const currentSpeed = sprintActive ? sprintBase : walkBase;
@@ -113,54 +113,35 @@ function Player({
     const moving = moveDir.length() > 0;
     setIsMoving(moving);
 
-    const playerRadius = 0.6 * playerScale;
-
+    // Wall Collision Detection using Forward Raycaster
+    let canMove = true;
     if (moving) {
-      moveDir.normalize().multiplyScalar(currentSpeed * dt);
-      
-      let nextX = groupRef.current.position.x + moveDir.x;
-      let nextZ = groupRef.current.position.z + moveDir.z;
-      const currentY = groupRef.current.position.y;
+      const horizontalMove = moveDir.clone().normalize();
+      // Set ray origin slightly above floor to detect walls
+      const rayOrigin = groupRef.current.position.clone().add(new THREE.Vector3(0, 0.5, 0));
+      forwardRaycaster.set(rayOrigin, horizontalMove);
+      forwardRaycaster.far = 0.6 * playerScale;
 
-      // Improved collision against obstacles
-      for (const obj of obstacles) {
-        if (obj.id === item.id) continue;
-        
-        let isColliding = false;
-        const margin = playerRadius;
-
-        if (obj.type === 'building') {
-          // Default Building logic: block movement if it's the primitive box (no modelUrl)
-          // If modelUrl exists, we ALLOW entering (no horizontal blocking)
-          if (!obj.modelUrl) {
-            const halfSize = obj.scale; 
-            const height = obj.scale * 1.5;
-
-            // Check if player's current height is within building height range
-            if (currentY < height - 0.2) {
-              if (Math.abs(nextX - obj.x) < halfSize + margin && 
-                  Math.abs(nextZ - obj.z) < halfSize + margin) {
-                isColliding = true;
-              }
-            }
-          }
-        } else if (obj.type === 'robot' || obj.type === 'avatar') {
-          // Simple sphere collision for other entities
-          const dist = Math.sqrt((nextX - obj.x) ** 2 + (nextZ - obj.z) ** 2);
-          if (dist < 1.2 * (obj.scale || 1) + margin) isColliding = true;
+      const wallIntersects = forwardRaycaster.intersectObjects(scene.children, true);
+      // Filter out the player themselves and labels
+      const validIntersects = wallIntersects.filter(hit => {
+        let parent = hit.object.parent;
+        while(parent) {
+          if (parent === groupRef.current) return false;
+          parent = parent.parent;
         }
+        return hit.object.type === 'Mesh';
+      });
 
-        if (isColliding) {
-          // Simple bounce/push-back
-          const pushDir = new THREE.Vector3(groupRef.current.position.x - obj.x, 0, groupRef.current.position.z - obj.z).normalize();
-          nextX = groupRef.current.position.x + pushDir.x * BOUNCE_INTENSITY;
-          nextZ = groupRef.current.position.z + pushDir.z * BOUNCE_INTENSITY;
-          moveDir.set(0, 0, 0);
-        }
+      if (validIntersects.length > 0) {
+        canMove = false;
       }
+    }
 
-      groupRef.current.position.x = nextX;
-      groupRef.current.position.z = nextZ;
+    if (moving && canMove) {
+      const actualMove = moveDir.clone().normalize().multiplyScalar(currentSpeed * dt);
+      groupRef.current.position.x += actualMove.x;
+      groupRef.current.position.z += actualMove.z;
       
       if (viewMode === 'third') {
         const targetRotation = Math.atan2(moveDir.x, moveDir.z);
@@ -168,40 +149,50 @@ function Player({
       }
     }
 
-    // Ground & Floor Logic (Standing on buildings / rooftops)
+    // Vertical Navigation & Floor Detection
+    // Cast ray from above head down to detect floors/stairs
+    const downOrigin = groupRef.current.position.clone().add(new THREE.Vector3(0, 5, 0));
+    downRaycaster.set(downOrigin, new THREE.Vector3(0, -1, 0));
+    const floorIntersects = downRaycaster.intersectObjects(scene.children, true);
+    
+    const validFloors = floorIntersects.filter(hit => {
+      let parent = hit.object.parent;
+      while(parent) {
+        if (parent === groupRef.current) return false;
+        parent = parent.parent;
+      }
+      return hit.object.type === 'Mesh';
+    });
+
     let targetFloorY = 0;
-    for (const obj of obstacles) {
-      if (obj.type === 'building') {
-        const halfSize = obj.scale;
-        const height = obj.scale * 1.5;
-        // If within building bounds horizontally
-        if (Math.abs(groupRef.current.position.x - obj.x) < halfSize && 
-            Math.abs(groupRef.current.position.z - obj.z) < halfSize) {
-          
-          // If we are above the building, treat the top surface as a floor
-          if (groupRef.current.position.y >= height - 0.4) {
-            targetFloorY = height;
-          }
-          // Note: If inside a custom model (modelUrl), targetFloorY remains 0 (ground)
-          // letting the player walk on the ground inside the house.
-        }
+    if (validFloors.length > 0) {
+      // Find the highest point that is below the player's "waist" to avoid snapping to ceiling
+      const potentialFloors = validFloors.filter(f => f.point.y <= groupRef.current!.position.y + STEP_HEIGHT);
+      if (potentialFloors.length > 0) {
+        targetFloorY = potentialFloors[0].point.y;
       }
     }
 
-    if (keys.current[' '] && isGrounded.current) {
+    // Jump Input
+    if (keys.current[' '] && isGrounded) {
       velocity.current.y = jumpForce;
-      isGrounded.current = false;
+      setIsGrounded(false);
     }
 
+    // Apply Gravity
     velocity.current.y -= GRAVITY;
     groupRef.current.position.y += velocity.current.y;
 
+    // Grounding Logic
     if (groupRef.current.position.y <= targetFloorY) {
       groupRef.current.position.y = targetFloorY;
       velocity.current.y = 0;
-      isGrounded.current = true;
+      setIsGrounded(true);
+    } else {
+      setIsGrounded(false);
     }
 
+    // Camera Sync
     const headHeight = 1.8 * playerScale;
     const headPos = new THREE.Vector3(groupRef.current.position.x, groupRef.current.position.y + headHeight, groupRef.current.position.z);
     
@@ -226,7 +217,7 @@ function Player({
         visible={viewMode === 'third'}
         isMoving={isMoving}
         isSprinting={isSprinting}
-        isGrounded={isGrounded.current}
+        isGrounded={isGrounded}
         scale={customSettings.scale}
         modelUrl={customSettings.modelUrl}
         onDoubleClick={() => setViewMode('first')}
@@ -337,7 +328,6 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
               <Player 
                 key={item.id} 
                 item={item} 
-                obstacles={items} 
                 viewMode={viewMode}
                 setViewMode={setViewMode}
                 controlsRef={controlsRef}
