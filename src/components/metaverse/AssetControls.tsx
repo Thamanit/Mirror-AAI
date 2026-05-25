@@ -14,13 +14,11 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Slider } from '@/components/ui/slider';
 import { useToast } from '@/hooks/use-toast';
 
 export function AssetControls() {
   const { toast } = useToast();
   const [isUploading, setIsUploading] = useState(false);
-  const [scale, setScale] = useState(1);
 
   const handleUpload = () => {
     setIsUploading(true);
@@ -95,20 +93,6 @@ export function AssetControls() {
         <Button variant="ghost" size="icon" className="hover:bg-destructive/10 text-destructive rounded-xl" title="Delete Asset">
           <Trash2 className="w-5 h-5" />
         </Button>
-      </div>
-
-      <div className="bg-card/90 backdrop-blur-md border rounded-2xl shadow-lg p-4 w-40">
-        <Label className="text-[10px] uppercase font-bold tracking-widest text-muted-foreground mb-3 block">Numerical Scale</Label>
-        <div className="flex items-center gap-4">
-          <Slider 
-            value={[scale]} 
-            onValueChange={(v) => setScale(v[0])} 
-            max={5} 
-            step={0.1} 
-            className="flex-1"
-          />
-          <span className="text-xs font-mono font-bold w-10 text-right">{scale.toFixed(1)}x</span>
-        </div>
       </div>
     </div>
   );
