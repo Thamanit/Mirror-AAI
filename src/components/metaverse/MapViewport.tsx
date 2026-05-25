@@ -1,10 +1,9 @@
-
 "use client"
 
 import React, { useState, useEffect, Suspense, useRef, useMemo } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, PerspectiveCamera, Environment, ContactShadows, Float, Html } from '@react-three/drei';
-import { Bot, Zap, Settings, Upload, Ruler, Sun, X } from 'lucide-react';
+import { Bot, Zap, Settings, Upload, Ruler, Sun, X, RotateCw } from 'lucide-react';
 import * as THREE from 'three';
 import { AvatarModel } from './AvatarModel';
 import { Building, type MapItem } from './Building';
@@ -268,26 +267,33 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
     setMounted(true);
   }, []);
 
-  // Object movement listener
+  // Object movement and rotation listener
   useEffect(() => {
     if (!editingBuildingId) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       const step = 0.2;
+      const rotStep = Math.PI / 18; // 10 degrees per press
       const key = e.key.toLowerCase();
       const currentItem = items.find(i => i.id === editingBuildingId);
       if (!currentItem) return;
 
-      if (['w', 'a', 's', 'd'].includes(key)) {
+      if (['w', 'a', 's', 'd', '+', '=', '-'].includes(key)) {
         let newX = currentItem.x;
         let newZ = currentItem.z;
+        let newRot = currentItem.rotation || 0;
 
+        // Position
         if (key === 'w') newZ -= step;
         if (key === 's') newZ += step;
         if (key === 'a') newX -= step;
         if (key === 'd') newX += step;
+        
+        // Rotation (+ and = share the same key on most layouts)
+        if (key === '+' || key === '=') newRot += rotStep;
+        if (key === '-') newRot -= rotStep;
 
-        onUpdateItem(editingBuildingId, { x: newX, z: newZ });
+        onUpdateItem(editingBuildingId, { x: newX, z: newZ, rotation: newRot });
       }
     };
 
@@ -498,7 +504,18 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                   </div>
                   <div className="p-3 bg-primary/5 rounded-xl border border-primary/20">
                     <p className="text-[10px] font-bold text-primary uppercase mb-1">Editing Tips</p>
-                    <p className="text-[11px] text-muted-foreground">Use <kbd className="bg-muted px-1 rounded">W</kbd><kbd className="bg-muted px-1 rounded">A</kbd><kbd className="bg-muted px-1 rounded">S</kbd><kbd className="bg-muted px-1 rounded">D</kbd> keys to move the object on the map.</p>
+                    <div className="space-y-1">
+                      <p className="text-[11px] text-muted-foreground flex items-center gap-1">
+                        <kbd className="bg-muted px-1 rounded text-[9px]">W</kbd>
+                        <kbd className="bg-muted px-1 rounded text-[9px]">A</kbd>
+                        <kbd className="bg-muted px-1 rounded text-[9px]">S</kbd>
+                        <kbd className="bg-muted px-1 rounded text-[9px]">D</kbd> Move
+                      </p>
+                      <p className="text-[11px] text-muted-foreground flex items-center gap-1">
+                        <kbd className="bg-muted px-1 rounded text-[9px]">+</kbd>
+                        <kbd className="bg-muted px-1 rounded text-[9px]">-</kbd> Rotate
+                      </p>
+                    </div>
                   </div>
                   <Button 
                     onClick={() => setEditingBuildingId(null)} 

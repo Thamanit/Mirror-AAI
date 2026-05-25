@@ -10,6 +10,7 @@ export interface MapItem {
   x: number;
   z: number;
   scale: number;
+  rotation?: number; // Added rotation property
   name: string;
   color: string;
   intensity?: number;
@@ -58,10 +59,12 @@ export function Building({
   onRightClick?: (id: string) => void 
 }) {
   const brightness = item.intensity ?? 1;
+  const rotation = item.rotation ?? 0;
 
   return (
     <group 
       position={[item.x, 0, item.z]} 
+      rotation={[0, rotation, 0]} // Apply rotation from item state
       onContextMenu={(e) => {
         e.stopPropagation();
         // @ts-ignore
