@@ -3,7 +3,7 @@
 import React, { useState, useEffect, Suspense, useRef, useMemo } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, PerspectiveCamera, Environment, ContactShadows, Float, Html } from '@react-three/drei';
-import { Bot, Zap, Settings, Upload, Ruler, Sun, X, RotateCw } from 'lucide-react';
+import { Bot, Zap, Settings, Upload, Ruler, Sun, X, RotateCw, MoveUp } from 'lucide-react';
 import * as THREE from 'three';
 import { AvatarModel } from './AvatarModel';
 import { Building, type MapItem } from './Building';
@@ -43,11 +43,9 @@ function Player({
   const rotation = useRef({ yaw: 0, pitch: 0 });
   const isMouseDown = useRef(false);
 
-  // Constants
   const GRAVITY = 0.008;
   const STEP_HEIGHT = 0.3; 
 
-  // Raycasters for Physics
   const downRaycaster = useMemo(() => new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0), 0, 10), []);
   const forwardRaycaster = useMemo(() => new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, 0, 1), 0, 1), []);
 
@@ -204,7 +202,7 @@ function Player({
   });
 
   return (
-    <group ref={groupRef} position={[item.x, 0, item.z]}>
+    <group ref={groupRef} position={[item.x, item.y ?? 0, item.z]}>
       <AvatarModel 
         color={item.color} 
         name={item.name} 
@@ -224,7 +222,7 @@ function Player({
 
 function Robot({ item }: { item: MapItem }) {
   return (
-    <group position={[item.x, 0.6, item.z]}>
+    <group position={[item.x, (item.y ?? 0) + 0.6, item.z]}>
       <Float speed={5} rotationIntensity={1} floatIntensity={2}>
         <mesh castShadow>
           <boxGeometry args={[0.8, 0.8, 0.8]} />
@@ -267,33 +265,34 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
     setMounted(true);
   }, []);
 
-  // Object movement and rotation listener
   useEffect(() => {
     if (!editingBuildingId) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       const step = 0.2;
-      const rotStep = Math.PI / 18; // 10 degrees per press
+      const rotStep = Math.PI / 18;
       const key = e.key.toLowerCase();
       const currentItem = items.find(i => i.id === editingBuildingId);
       if (!currentItem) return;
 
-      if (['w', 'a', 's', 'd', '+', '=', '-'].includes(key)) {
+      if (['w', 'a', 's', 'd', '+', '=', '-', 'e', 'q'].includes(key)) {
         let newX = currentItem.x;
         let newZ = currentItem.z;
+        let newY = currentItem.y ?? 0;
         let newRot = currentItem.rotation || 0;
 
-        // Position
         if (key === 'w') newZ -= step;
         if (key === 's') newZ += step;
         if (key === 'a') newX -= step;
         if (key === 'd') newX += step;
         
-        // Rotation (+ and = share the same key on most layouts)
+        if (key === 'e') newY += step;
+        if (key === 'q') newY -= step;
+        
         if (key === '+' || key === '=') newRot += rotStep;
         if (key === '-') newRot -= rotStep;
 
-        onUpdateItem(editingBuildingId, { x: newX, z: newZ, rotation: newRot });
+        onUpdateItem(editingBuildingId, { x: newX, y: newY, z: newZ, rotation: newRot });
       }
     };
 
@@ -378,7 +377,7 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                 }} 
               />
             );
-            if (item.type === 'avatar') return <group key={item.id} position={[item.x, 0, item.z]}><AvatarModel color={item.color} name={item.name} /></group>;
+            if (item.type === 'avatar') return <group key={item.id} position={[item.x, item.y ?? 0, item.z]}><AvatarModel color={item.color} name={item.name} /></group>;
             if (item.type === 'robot') return <Robot key={item.id} item={item} />;
             return null;
           })}
@@ -387,7 +386,6 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
         </Canvas>
       </Suspense>
 
-      {/* Floating Customization Panel (Bottom-Right) */}
       {(isCustomizingAvatar || editingBuildingId) && (
         <div className="absolute bottom-24 right-6 w-80 z-50 animate-in fade-in slide-in-from-right-4">
           <Card className="rounded-3xl shadow-2xl border-2 backdrop-blur-xl bg-card/95 overflow-hidden">
@@ -512,6 +510,10 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                         <kbd className="bg-muted px-1 rounded text-[9px]">D</kbd> Move
                       </p>
                       <p className="text-[11px] text-muted-foreground flex items-center gap-1">
+                        <kbd className="bg-muted px-1 rounded text-[9px]">E</kbd>
+                        <kbd className="bg-muted px-1 rounded text-[9px]">Q</kbd> Up/Down
+                      </p>
+                      <p className="text-[11px] text-muted-foreground flex items-center gap-1">
                         <kbd className="bg-muted px-1 rounded text-[9px]">+</kbd>
                         <kbd className="bg-muted px-1 rounded text-[9px]">-</kbd> Rotate
                       </p>
@@ -530,7 +532,6 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
         </div>
       )}
 
-      {/* Controls Help */}
       <div className="absolute bottom-4 left-4 flex flex-col gap-2 pointer-events-none">
         <div className="bg-card/90 backdrop-blur-md border-2 rounded-2xl p-4 shadow-2xl flex flex-col gap-2 pointer-events-auto">
           <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest border-b-2 border-primary/10 pb-1 mb-1">Navigation</div>

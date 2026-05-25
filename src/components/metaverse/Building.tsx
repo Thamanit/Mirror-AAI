@@ -8,9 +8,10 @@ export interface MapItem {
   id: string;
   type: 'building' | 'avatar' | 'robot';
   x: number;
+  y?: number; // Added vertical position
   z: number;
   scale: number;
-  rotation?: number; // Added rotation property
+  rotation?: number; 
   name: string;
   color: string;
   intensity?: number;
@@ -18,10 +19,8 @@ export interface MapItem {
 }
 
 function FBXModel({ url, scale }: { url: string, scale: number }) {
-  // useFBX will load the model along with its embedded textures/materials
   const fbx = useFBX(url);
   
-  // Clone the model and ensure every mesh part supports shadows and realistic materials
   const cloned = useMemo(() => {
     const s = fbx.clone();
     s.traverse((child) => {
@@ -29,7 +28,6 @@ function FBXModel({ url, scale }: { url: string, scale: number }) {
         child.castShadow = true;
         child.receiveShadow = true;
         
-        // Ensure standard materials react properly to the city environment
         if ((child as THREE.Mesh).material) {
           const mat = (child as THREE.Mesh).material as THREE.MeshStandardMaterial;
           if (mat.map) mat.map.colorSpace = THREE.SRGBColorSpace;
@@ -40,7 +38,6 @@ function FBXModel({ url, scale }: { url: string, scale: number }) {
     return s;
   }, [fbx]);
 
-  // Normalize scale (FBX often defaults to cm, so 0.01 converts to meters)
   const finalScale = 0.01 * scale;
 
   return (
@@ -60,11 +57,12 @@ export function Building({
 }) {
   const brightness = item.intensity ?? 1;
   const rotation = item.rotation ?? 0;
+  const posY = item.y ?? 0;
 
   return (
     <group 
-      position={[item.x, 0, item.z]} 
-      rotation={[0, rotation, 0]} // Apply rotation from item state
+      position={[item.x, posY, item.z]} 
+      rotation={[0, rotation, 0]} 
       onContextMenu={(e) => {
         e.stopPropagation();
         // @ts-ignore
