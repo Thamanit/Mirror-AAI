@@ -507,7 +507,7 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                         <kbd className="bg-muted px-1 rounded text-[9px]">W</kbd>
                         <kbd className="bg-muted px-1 rounded text-[9px]">A</kbd>
                         <kbd className="bg-muted px-1 rounded text-[9px]">S</kbd>
-                        <kbd className="bg-muted px-1 rounded text-[9px]">D</移 Move
+                        <kbd className="bg-muted px-1 rounded text-[9px]">D</kbd> Move
                       </p>
                       <p className="text-[11px] text-muted-foreground flex items-center gap-1">
                         <kbd className="bg-muted px-1 rounded text-[9px]">E</kbd>
