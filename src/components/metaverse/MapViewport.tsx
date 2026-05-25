@@ -21,14 +21,16 @@ function Player({
   setViewMode,
   controlsRef,
   customSettings,
-  onAvatarRightClick
+  onAvatarRightClick,
+  isDisabled = false
 }: { 
   item: MapItem, 
   viewMode: 'third' | 'first',
   setViewMode: (mode: 'third' | 'first') => void,
   controlsRef: React.RefObject<any>,
   customSettings: { scale: number, modelUrl: string | null },
-  onAvatarRightClick: () => void
+  onAvatarRightClick: () => void,
+  isDisabled?: boolean
 }) {
   const groupRef = useRef<THREE.Group>(null);
   const { camera, gl, scene } = useThree();
@@ -44,7 +46,7 @@ function Player({
 
   // Constants
   const GRAVITY = 0.008;
-  const STEP_HEIGHT = 0.3; // Allow stepping over small obstacles/stairs
+  const STEP_HEIGHT = 0.3; 
 
   // Raycasters for Physics
   const downRaycaster = useMemo(() => new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0), 0, 10), []);
@@ -52,6 +54,7 @@ function Player({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (isDisabled) return;
       keys.current[e.key.toLowerCase()] = true;
       if (e.key === 'Escape' && viewMode === 'first') setViewMode('third');
     };
@@ -82,10 +85,13 @@ function Player({
       window.removeEventListener('mouseup', handleMouseUp);
       window.removeEventListener('mousemove', handleMouseMove);
     };
-  }, [viewMode, setViewMode, gl]);
+  }, [viewMode, setViewMode, gl, isDisabled]);
 
   useFrame((state, delta) => {
-    if (!groupRef.current) return;
+    if (!groupRef.current || isDisabled) {
+      setIsMoving(false);
+      return;
+    }
 
     const dt = Math.min(delta, 0.1);
     const playerScale = customSettings.scale || 1;
@@ -113,17 +119,14 @@ function Player({
     const moving = moveDir.length() > 0;
     setIsMoving(moving);
 
-    // Wall Collision Detection using Forward Raycaster
     let canMove = true;
     if (moving) {
       const horizontalMove = moveDir.clone().normalize();
-      // Set ray origin slightly above floor to detect walls
       const rayOrigin = groupRef.current.position.clone().add(new THREE.Vector3(0, 0.5, 0));
       forwardRaycaster.set(rayOrigin, horizontalMove);
       forwardRaycaster.far = 0.6 * playerScale;
 
       const wallIntersects = forwardRaycaster.intersectObjects(scene.children, true);
-      // Filter out the player themselves and labels
       const validIntersects = wallIntersects.filter(hit => {
         let parent = hit.object.parent;
         while(parent) {
@@ -149,8 +152,6 @@ function Player({
       }
     }
 
-    // Vertical Navigation & Floor Detection
-    // Cast ray from above head down to detect floors/stairs
     const downOrigin = groupRef.current.position.clone().add(new THREE.Vector3(0, 5, 0));
     downRaycaster.set(downOrigin, new THREE.Vector3(0, -1, 0));
     const floorIntersects = downRaycaster.intersectObjects(scene.children, true);
@@ -166,24 +167,20 @@ function Player({
 
     let targetFloorY = 0;
     if (validFloors.length > 0) {
-      // Find the highest point that is below the player's "waist" to avoid snapping to ceiling
       const potentialFloors = validFloors.filter(f => f.point.y <= groupRef.current!.position.y + STEP_HEIGHT);
       if (potentialFloors.length > 0) {
         targetFloorY = potentialFloors[0].point.y;
       }
     }
 
-    // Jump Input
     if (keys.current[' '] && isGrounded) {
       velocity.current.y = jumpForce;
       setIsGrounded(false);
     }
 
-    // Apply Gravity
     velocity.current.y -= GRAVITY;
     groupRef.current.position.y += velocity.current.y;
 
-    // Grounding Logic
     if (groupRef.current.position.y <= targetFloorY) {
       groupRef.current.position.y = targetFloorY;
       velocity.current.y = 0;
@@ -192,7 +189,6 @@ function Player({
       setIsGrounded(false);
     }
 
-    // Camera Sync
     const headHeight = 1.8 * playerScale;
     const headPos = new THREE.Vector3(groupRef.current.position.x, groupRef.current.position.y + headHeight, groupRef.current.position.z);
     
@@ -272,6 +268,33 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
     setMounted(true);
   }, []);
 
+  // Object movement listener
+  useEffect(() => {
+    if (!editingBuildingId) return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const step = 0.2;
+      const key = e.key.toLowerCase();
+      const currentItem = items.find(i => i.id === editingBuildingId);
+      if (!currentItem) return;
+
+      if (['w', 'a', 's', 'd'].includes(key)) {
+        let newX = currentItem.x;
+        let newZ = currentItem.z;
+
+        if (key === 'w') newZ -= step;
+        if (key === 's') newZ += step;
+        if (key === 'a') newX -= step;
+        if (key === 'd') newX += step;
+
+        onUpdateItem(editingBuildingId, { x: newX, z: newZ });
+      }
+    };
+
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [editingBuildingId, items, onUpdateItem]);
+
   const handleAvatarModelUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
@@ -332,6 +355,7 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                 setViewMode={setViewMode}
                 controlsRef={controlsRef}
                 customSettings={avatarSettings}
+                isDisabled={!!editingBuildingId || isCustomizingAvatar}
                 onAvatarRightClick={() => {
                   setEditingBuildingId(null);
                   setIsCustomizingAvatar(true);
@@ -471,6 +495,10 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                       <Upload className="w-6 h-6 text-muted-foreground mb-2" />
                       <span className="text-xs font-medium">Upload FBX Asset</span>
                     </label>
+                  </div>
+                  <div className="p-3 bg-primary/5 rounded-xl border border-primary/20">
+                    <p className="text-[10px] font-bold text-primary uppercase mb-1">Editing Tips</p>
+                    <p className="text-[11px] text-muted-foreground">Use <kbd className="bg-muted px-1 rounded">W</kbd><kbd className="bg-muted px-1 rounded">A</kbd><kbd className="bg-muted px-1 rounded">S</kbd><kbd className="bg-muted px-1 rounded">D</kbd> keys to move the object on the map.</p>
                   </div>
                   <Button 
                     onClick={() => setEditingBuildingId(null)} 
