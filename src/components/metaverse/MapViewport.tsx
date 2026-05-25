@@ -394,7 +394,7 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                 {isCustomizingAvatar ? (
                   <><Settings className="w-5 h-5 text-primary" /> Avatar Settings</>
                 ) : (
-                  <><Settings className="w-5 h-5 text-secondary" /> Edit {activeBuilding?.name}</>
+                  <><Settings className="w-5 h-5 text-secondary" /> Edit Settings -{activeBuilding?.name}-</>
                 )}
               </CardTitle>
               <Button 
@@ -507,7 +507,7 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                         <kbd className="bg-muted px-1 rounded text-[9px]">W</kbd>
                         <kbd className="bg-muted px-1 rounded text-[9px]">A</kbd>
                         <kbd className="bg-muted px-1 rounded text-[9px]">S</kbd>
-                        <kbd className="bg-muted px-1 rounded text-[9px]">D</kbd> Move
+                        <kbd className="bg-muted px-1 rounded text-[9px]">D</移 Move
                       </p>
                       <p className="text-[11px] text-muted-foreground flex items-center gap-1">
                         <kbd className="bg-muted px-1 rounded text-[9px]">E</kbd>
