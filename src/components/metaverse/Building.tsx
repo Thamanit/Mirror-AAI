@@ -1,7 +1,7 @@
 
 "use client"
 
-import React, { Suspense } from 'react';
+import React, { Suspense, useMemo } from 'react';
 import { Html, useFBX } from '@react-three/drei';
 import * as THREE from 'three';
 
@@ -17,9 +17,30 @@ export interface MapItem {
   modelUrl?: string | null;
 }
 
-function FBXModel({ url }: { url: string }) {
+function FBXModel({ url, scale }: { url: string, scale: number }) {
   const fbx = useFBX(url);
-  return <primitive object={fbx} scale={0.01} castShadow receiveShadow />;
+  
+  // Clone the model so each instance can have its own scale and properties
+  const cloned = useMemo(() => {
+    const s = fbx.clone();
+    s.traverse((child) => {
+      if ((child as THREE.Mesh).isMesh) {
+        child.castShadow = true;
+        child.receiveShadow = true;
+      }
+    });
+    return s;
+  }, [fbx]);
+
+  // FBX files often need a 0.01 normalization scale, then multiplied by user scale
+  const finalScale = 0.01 * scale;
+
+  return (
+    <primitive 
+      object={cloned} 
+      scale={[finalScale, finalScale, finalScale]} 
+    />
+  );
 }
 
 export function Building({ 
@@ -41,17 +62,19 @@ export function Building({
         onRightClick?.(item.id);
       }}
     >
-      <group position={[0, (item.scale * 1.5) / 2, 0]}>
-        {item.modelUrl ? (
+      {item.modelUrl ? (
+        <group>
           <Suspense fallback={
-            <mesh>
+            <mesh position={[0, (item.scale * 1.5) / 2, 0]}>
               <boxGeometry args={[item.scale * 2, item.scale * 1.5, item.scale * 2]} />
               <meshStandardMaterial color={item.color} transparent opacity={0.5} />
             </mesh>
           }>
-            <FBXModel url={item.modelUrl} />
+            <FBXModel url={item.modelUrl} scale={item.scale} />
           </Suspense>
-        ) : (
+        </group>
+      ) : (
+        <group position={[0, (item.scale * 1.5) / 2, 0]}>
           <mesh castShadow receiveShadow>
             <boxGeometry args={[item.scale * 2, item.scale * 1.5, item.scale * 2]} />
             <meshStandardMaterial 
@@ -61,8 +84,8 @@ export function Building({
               toneMapped={false}
             />
           </mesh>
-        )}
-      </group>
+        </group>
+      )}
       
       <Html position={[0, (item.scale * 1.5) + 0.5, 0]} center>
         <div className="bg-black/80 text-white px-2 py-1 rounded text-[10px] whitespace-nowrap font-bold pointer-events-none select-none border border-white/20 shadow-xl">
