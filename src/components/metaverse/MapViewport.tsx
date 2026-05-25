@@ -4,21 +4,14 @@
 import React, { useState, useEffect, Suspense, useRef } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, PerspectiveCamera, Environment, ContactShadows, Float, Html } from '@react-three/drei';
-import { Bot, Zap, Settings, Upload, Ruler, Sun } from 'lucide-react';
+import { Bot, Zap, Settings, Upload, Ruler, Sun, X } from 'lucide-react';
 import * as THREE from 'three';
 import { AvatarModel } from './AvatarModel';
 import { Building, type MapItem } from './Building';
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogFooter,
-} from "@/components/ui/dialog";
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
 import { useToast } from '@/hooks/use-toast';
 
 function Player({ 
@@ -313,14 +306,20 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                 setViewMode={setViewMode}
                 controlsRef={controlsRef}
                 customSettings={avatarSettings}
-                onAvatarRightClick={() => setIsCustomizingAvatar(true)}
+                onAvatarRightClick={() => {
+                  setEditingBuildingId(null);
+                  setIsCustomizingAvatar(true);
+                }}
               />
             );
             if (item.type === 'building') return (
               <Building 
                 key={item.id} 
                 item={item} 
-                onRightClick={(id) => setEditingBuildingId(id)} 
+                onRightClick={(id) => {
+                  setIsCustomizingAvatar(false);
+                  setEditingBuildingId(id);
+                }} 
               />
             );
             if (item.type === 'avatar') return <group key={item.id} position={[item.x, 0, item.z]}><AvatarModel color={item.color} name={item.name} /></group>;
@@ -332,85 +331,97 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
         </Canvas>
       </Suspense>
 
-      {/* Avatar Customization Dialog */}
-      <Dialog open={isCustomizingAvatar} onOpenChange={setIsCustomizingAvatar}>
-        <DialogContent className="rounded-3xl sm:max-w-[400px]">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-2xl font-headline font-bold">
-              <Settings className="w-6 h-6 text-primary" />
-              Avatar Settings
-            </DialogTitle>
-          </DialogHeader>
-          <div className="grid gap-6 py-4">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <Label className="flex items-center gap-2 font-bold"><Ruler className="w-4 h-4 text-primary" /> Scale</Label>
-                <span className="text-xs font-mono font-bold">{avatarSettings.scale.toFixed(1)}x</span>
-              </div>
-              <Slider 
-                value={[avatarSettings.scale]} 
-                onValueChange={(v) => setAvatarSettings(prev => ({ ...prev, scale: v[0] }))}
-                min={0.5} max={3} step={0.1}
-              />
-            </div>
-            <div className="space-y-4">
-              <Label className="flex items-center gap-2 font-bold"><Upload className="w-4 h-4 text-primary" /> Avatar Model (.GLB)</Label>
-              <input type="file" accept=".glb,.gltf" onChange={handleAvatarModelUpload} className="hidden" id="avatar-upload" />
-              <label htmlFor="avatar-upload" className="flex flex-col items-center justify-center border-2 border-dashed rounded-2xl p-6 hover:bg-muted/50 cursor-pointer transition-all">
-                <Upload className="w-8 h-8 text-muted-foreground mb-2" />
-                <span className="text-sm font-medium">Choose Model</span>
-              </label>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
-
-      {/* Building Customization Dialog */}
-      <Dialog open={!!editingBuildingId} onOpenChange={(open) => !open && setEditingBuildingId(null)}>
-        <DialogContent className="rounded-3xl sm:max-w-[400px]">
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-2xl font-headline font-bold">
-              <Settings className="w-6 h-6 text-secondary" />
-              Edit {activeBuilding?.name}
-            </DialogTitle>
-          </DialogHeader>
-          <div className="grid gap-6 py-4">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <Label className="flex items-center gap-2 font-bold"><Ruler className="w-4 h-4 text-secondary" /> Scale</Label>
-                <span className="text-xs font-mono font-bold">{activeBuilding?.scale.toFixed(1)}x</span>
-              </div>
-              <Slider 
-                value={[activeBuilding?.scale ?? 1]} 
-                onValueChange={(v) => editingBuildingId && onUpdateItem(editingBuildingId, { scale: v[0] })}
-                min={0.5} max={10} step={0.1}
-              />
-            </div>
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <Label className="flex items-center gap-2 font-bold"><Sun className="w-4 h-4 text-secondary" /> Brightness</Label>
-                <span className="text-xs font-mono font-bold">{activeBuilding?.intensity?.toFixed(1) ?? "1.0"}x</span>
-              </div>
-              <Slider 
-                value={[activeBuilding?.intensity ?? 1]} 
-                onValueChange={(v) => editingBuildingId && onUpdateItem(editingBuildingId, { intensity: v[0] })}
-                min={0} max={5} step={0.1}
-              />
-            </div>
-            <div className="space-y-4">
-              <Label className="flex items-center gap-2 font-bold"><Upload className="w-4 h-4 text-secondary" /> Custom Model (.FBX)</Label>
-              <input type="file" accept=".fbx" onChange={handleBuildingModelUpload} className="hidden" id="building-upload" />
-              <label htmlFor="building-upload" className="flex flex-col items-center justify-center border-2 border-dashed rounded-2xl p-6 hover:bg-muted/50 cursor-pointer transition-all">
-                <Upload className="w-8 h-8 text-muted-foreground mb-2" />
-                <span className="text-sm font-medium">Upload FBX Asset</span>
-              </label>
-            </div>
-          </div>
-          <DialogFooter>
-            <Button onClick={() => setEditingBuildingId(null)} className="w-full rounded-xl bg-secondary hover:bg-secondary/90 text-white">Save Changes</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      {/* Floating Customization Panel (Bottom-Right) */}
+      {(isCustomizingAvatar || editingBuildingId) && (
+        <div className="absolute bottom-24 right-6 w-80 z-50 animate-in fade-in slide-in-from-right-4">
+          <Card className="rounded-3xl shadow-2xl border-2 backdrop-blur-xl bg-card/95 overflow-hidden">
+            <CardHeader className="p-4 border-b flex flex-row items-center justify-between">
+              <CardTitle className="text-lg font-headline font-bold flex items-center gap-2">
+                {isCustomizingAvatar ? (
+                  <><Settings className="w-5 h-5 text-primary" /> Avatar Settings</>
+                ) : (
+                  <><Settings className="w-5 h-5 text-secondary" /> Edit {activeBuilding?.name}</>
+                )}
+              </CardTitle>
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="h-8 w-8 rounded-full"
+                onClick={() => {
+                  setIsCustomizingAvatar(false);
+                  setEditingBuildingId(null);
+                }}
+              >
+                <X className="w-4 h-4" />
+              </Button>
+            </CardHeader>
+            <CardContent className="p-5 space-y-6">
+              {isCustomizingAvatar ? (
+                <>
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <Label className="flex items-center gap-2 font-bold"><Ruler className="w-4 h-4 text-primary" /> Scale</Label>
+                      <span className="text-xs font-mono font-bold">{avatarSettings.scale.toFixed(1)}x</span>
+                    </div>
+                    <Slider 
+                      value={[avatarSettings.scale]} 
+                      onValueChange={(v) => setAvatarSettings(prev => ({ ...prev, scale: v[0] }))}
+                      min={0.5} max={3} step={0.1}
+                    />
+                  </div>
+                  <div className="space-y-4">
+                    <Label className="flex items-center gap-2 font-bold"><Upload className="w-4 h-4 text-primary" /> Avatar Model (.GLB)</Label>
+                    <input type="file" accept=".glb,.gltf" onChange={handleAvatarModelUpload} className="hidden" id="avatar-upload-panel" />
+                    <label htmlFor="avatar-upload-panel" className="flex flex-col items-center justify-center border-2 border-dashed rounded-2xl p-4 hover:bg-muted/50 cursor-pointer transition-all">
+                      <Upload className="w-6 h-6 text-muted-foreground mb-2" />
+                      <span className="text-xs font-medium">Choose Model</span>
+                    </label>
+                  </div>
+                </>
+              ) : (
+                <>
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <Label className="flex items-center gap-2 font-bold"><Ruler className="w-4 h-4 text-secondary" /> Scale</Label>
+                      <span className="text-xs font-mono font-bold">{activeBuilding?.scale.toFixed(1)}x</span>
+                    </div>
+                    <Slider 
+                      value={[activeBuilding?.scale ?? 1]} 
+                      onValueChange={(v) => editingBuildingId && onUpdateItem(editingBuildingId, { scale: v[0] })}
+                      min={0.5} max={10} step={0.1}
+                    />
+                  </div>
+                  <div className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <Label className="flex items-center gap-2 font-bold"><Sun className="w-4 h-4 text-secondary" /> Brightness</Label>
+                      <span className="text-xs font-mono font-bold">{activeBuilding?.intensity?.toFixed(1) ?? "1.0"}x</span>
+                    </div>
+                    <Slider 
+                      value={[activeBuilding?.intensity ?? 1]} 
+                      onValueChange={(v) => editingBuildingId && onUpdateItem(editingBuildingId, { intensity: v[0] })}
+                      min={0} max={5} step={0.1}
+                    />
+                  </div>
+                  <div className="space-y-4">
+                    <Label className="flex items-center gap-2 font-bold"><Upload className="w-4 h-4 text-secondary" /> Custom Model (.FBX)</Label>
+                    <input type="file" accept=".fbx" onChange={handleBuildingModelUpload} className="hidden" id="building-upload-panel" />
+                    <label htmlFor="building-upload-panel" className="flex flex-col items-center justify-center border-2 border-dashed rounded-2xl p-4 hover:bg-muted/50 cursor-pointer transition-all">
+                      <Upload className="w-6 h-6 text-muted-foreground mb-2" />
+                      <span className="text-xs font-medium">Upload FBX Asset</span>
+                    </label>
+                  </div>
+                  <Button 
+                    onClick={() => setEditingBuildingId(null)} 
+                    className="w-full rounded-xl bg-secondary hover:bg-secondary/90 text-white"
+                  >
+                    Close Panel
+                  </Button>
+                </>
+              )}
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {/* Controls Help */}
       <div className="absolute bottom-4 left-4 flex flex-col gap-2 pointer-events-none">
@@ -432,7 +443,7 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
             </div>
             <div className="flex items-center gap-2 text-[11px] font-medium">
               <span className="text-secondary font-bold">Right Click</span>
-              <span className="text-muted-foreground">Edit Building</span>
+              <span className="text-muted-foreground">Edit Item</span>
             </div>
           </div>
         </div>
