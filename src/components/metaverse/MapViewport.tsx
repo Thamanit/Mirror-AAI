@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState, useEffect, Suspense, useRef } from 'react';
@@ -43,12 +44,9 @@ function Player({
   const rotation = useRef({ yaw: 0, pitch: 0 });
   const isMouseDown = useRef(false);
 
-  const JUMP_FORCE = 0.22;
+  // Constants
   const GRAVITY = 0.008;
-  const WALK_SPEED = 6;
-  const SPRINT_SPEED = 12;
-  const PLAYER_RADIUS = 0.6 * customSettings.scale;
-  const BOUNCE_INTENSITY = 0.15;
+  const BOUNCE_INTENSITY = 0.05;
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -88,8 +86,15 @@ function Player({
     if (!groupRef.current) return;
 
     const dt = Math.min(delta, 0.1);
+    
+    // Scale movement speed based on player scale
+    const playerScale = customSettings.scale || 1;
+    const walkBase = 6 * playerScale;
+    const sprintBase = 12 * playerScale;
+    const jumpForce = 0.22 * Math.sqrt(playerScale); // Jump height scaling
+    
     const sprintActive = keys.current['shift'];
-    const currentSpeed = sprintActive ? SPRINT_SPEED : WALK_SPEED;
+    const currentSpeed = sprintActive ? sprintBase : walkBase;
     setIsSprinting(sprintActive);
     
     const forward = new THREE.Vector3();
@@ -108,6 +113,8 @@ function Player({
     const moving = moveDir.length() > 0;
     setIsMoving(moving);
 
+    const playerRadius = 0.6 * playerScale;
+
     if (moving) {
       moveDir.normalize().multiplyScalar(currentSpeed * dt);
       
@@ -115,24 +122,39 @@ function Player({
       let nextZ = groupRef.current.position.z + moveDir.z;
       const currentY = groupRef.current.position.y;
 
+      // Improved collision against obstacles
       for (const obj of obstacles) {
         if (obj.id === item.id) continue;
+        
         let isColliding = false;
-        const margin = PLAYER_RADIUS;
+        const margin = playerRadius;
 
         if (obj.type === 'building') {
-          if (currentY < obj.scale * 1.5 - 0.2) {
-            if (Math.abs(nextX - obj.x) < obj.scale + margin && Math.abs(nextZ - obj.z) < obj.scale + margin) isColliding = true;
+          // A building is a box of width/depth = obj.scale * 2, height = obj.scale * 1.5
+          const halfSize = obj.scale; 
+          const height = obj.scale * 1.5;
+
+          // Check if player's current height is within building height range
+          if (currentY < height - 0.2) {
+            // Simple bounding box check
+            if (Math.abs(nextX - obj.x) < halfSize + margin && 
+                Math.abs(nextZ - obj.z) < halfSize + margin) {
+              isColliding = true;
+            }
           }
-        } else {
+        } else if (obj.type === 'robot' || obj.type === 'avatar') {
+          // Simple sphere collision
           const dist = Math.sqrt((nextX - obj.x) ** 2 + (nextZ - obj.z) ** 2);
-          if (dist < 1.2) isColliding = true;
+          if (dist < 1.2 * (obj.scale || 1) + margin) isColliding = true;
         }
 
         if (isColliding) {
+          // Push back logic
           const pushDir = new THREE.Vector3(groupRef.current.position.x - obj.x, 0, groupRef.current.position.z - obj.z).normalize();
           nextX = groupRef.current.position.x + pushDir.x * BOUNCE_INTENSITY;
           nextZ = groupRef.current.position.z + pushDir.z * BOUNCE_INTENSITY;
+          // Stop movement in that direction
+          moveDir.set(0, 0, 0);
         }
       }
 
@@ -145,15 +167,24 @@ function Player({
       }
     }
 
+    // Ground & Floor Logic (Standing on buildings)
     let targetFloorY = 0;
     for (const obj of obstacles) {
-      if (obj.type === 'building' && Math.abs(groupRef.current.position.x - obj.x) < obj.scale && Math.abs(groupRef.current.position.z - obj.z) < obj.scale) {
-        if (groupRef.current.position.y >= obj.scale * 1.5 - 0.4) targetFloorY = obj.scale * 1.5;
+      if (obj.type === 'building') {
+        const halfSize = obj.scale;
+        const height = obj.scale * 1.5;
+        if (Math.abs(groupRef.current.position.x - obj.x) < halfSize && 
+            Math.abs(groupRef.current.position.z - obj.z) < halfSize) {
+          // If we are above the building, set floor to roof
+          if (groupRef.current.position.y >= height - 0.4) {
+            targetFloorY = height;
+          }
+        }
       }
     }
 
     if (keys.current[' '] && isGrounded.current) {
-      velocity.current.y = JUMP_FORCE;
+      velocity.current.y = jumpForce;
       isGrounded.current = false;
     }
 
@@ -166,7 +197,7 @@ function Player({
       isGrounded.current = true;
     }
 
-    const headHeight = 1.8 * customSettings.scale;
+    const headHeight = 1.8 * playerScale;
     const headPos = new THREE.Vector3(groupRef.current.position.x, groupRef.current.position.y + headHeight, groupRef.current.position.z);
     
     if (viewMode === 'first') {
