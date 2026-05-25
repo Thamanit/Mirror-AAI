@@ -5,181 +5,8 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, PerspectiveCamera, Environment, ContactShadows, Float, Html } from '@react-three/drei';
 import { Bot, Zap } from 'lucide-react';
 import * as THREE from 'three';
-
-type MapItem = {
-  id: string;
-  type: 'building' | 'avatar' | 'robot';
-  x: number;
-  z: number;
-  scale: number;
-  name: string;
-  color: string;
-};
-
-/**
- * AvatarModel - ส่วนที่ควบคุมรูปลักษณ์และแอนิเมชันของตัวละคร
- */
-function AvatarModel({ 
-  color, 
-  name, 
-  isUser = false, 
-  visible = true,
-  isMoving = false,
-  isSprinting = false,
-  isGrounded = true,
-  onDoubleClick 
-}: { 
-  color: string, 
-  name: string, 
-  isUser?: boolean, 
-  visible?: boolean,
-  isMoving?: boolean,
-  isSprinting?: boolean,
-  isGrounded?: boolean,
-  onDoubleClick?: () => void
-}) {
-  const groupRef = useRef<THREE.Group>(null);
-  const bodyRef = useRef<THREE.Group>(null);
-  const leftArmRef = useRef<THREE.Mesh>(null);
-  const rightArmRef = useRef<THREE.Mesh>(null);
-  const leftLegRef = useRef<THREE.Mesh>(null);
-  const rightLegRef = useRef<THREE.Mesh>(null);
-
-  useFrame((state) => {
-    if (!visible) return;
-    const t = state.clock.getElapsedTime();
-    
-    // แอนิเมชันขณะเดิน
-    if (isMoving && isGrounded) {
-      const speed = isSprinting ? 12 : 7;
-      const walkCycle = t * speed;
-      
-      // การแกว่งแขน
-      if (leftArmRef.current) leftArmRef.current.rotation.x = Math.sin(walkCycle) * 0.6;
-      if (rightArmRef.current) rightArmRef.current.rotation.x = Math.sin(walkCycle + Math.PI) * 0.6;
-      
-      // การขยับขา
-      if (leftLegRef.current) leftLegRef.current.rotation.x = Math.sin(walkCycle + Math.PI) * 0.5;
-      if (rightLegRef.current) rightLegRef.current.rotation.x = Math.sin(walkCycle) * 0.5;
-      
-      // การโยกตัวขึ้นลงตามจังหวะเดิน
-      if (bodyRef.current) bodyRef.current.position.y = Math.abs(Math.sin(walkCycle * 2)) * 0.05;
-    } else {
-      // คืนค่าท่าทางปกติ (Idle)
-      const lerpSpeed = 0.1;
-      if (leftArmRef.current) leftArmRef.current.rotation.x = THREE.MathUtils.lerp(leftArmRef.current.rotation.x, 0, lerpSpeed);
-      if (rightArmRef.current) rightArmRef.current.rotation.x = THREE.MathUtils.lerp(rightArmRef.current.rotation.x, 0, lerpSpeed);
-      if (leftLegRef.current) leftLegRef.current.rotation.x = THREE.MathUtils.lerp(leftLegRef.current.rotation.x, 0, lerpSpeed);
-      if (rightLegRef.current) rightLegRef.current.rotation.x = THREE.MathUtils.lerp(rightLegRef.current.rotation.x, 0, lerpSpeed);
-      if (bodyRef.current) bodyRef.current.position.y = THREE.MathUtils.lerp(bodyRef.current.position.y, 0, lerpSpeed);
-      
-      // ท่าหายใจเบาๆ ตอนยืนนิ่ง
-      if (!isMoving && bodyRef.current) {
-        bodyRef.current.position.y = Math.sin(t * 2) * 0.02;
-      }
-    }
-
-    // แอนิเมชันขณะกระโดด
-    if (!isGrounded) {
-      const jumpLerp = 0.15;
-      if (leftLegRef.current) leftLegRef.current.rotation.x = THREE.MathUtils.lerp(leftLegRef.current.rotation.x, -0.4, jumpLerp);
-      if (rightLegRef.current) rightLegRef.current.rotation.x = THREE.MathUtils.lerp(rightLegRef.current.rotation.x, 0.4, jumpLerp);
-    }
-  });
-
-  if (!visible) return null;
-
-  return (
-    <group ref={groupRef} onDoubleClick={onDoubleClick}>
-      <group ref={bodyRef}>
-        {/* ลำตัว */}
-        <mesh position={[0, 1.1, 0]} castShadow>
-          <boxGeometry args={[0.5, 0.7, 0.25]} />
-          <meshStandardMaterial color={color} />
-        </mesh>
-        
-        {/* ส่วนหัว */}
-        <mesh position={[0, 1.65, 0]} castShadow>
-          <boxGeometry args={[0.35, 0.35, 0.3]} />
-          <meshStandardMaterial color={color} />
-        </mesh>
-
-        {/* แขนซ้าย */}
-        <group position={[-0.35, 1.4, 0]} ref={leftArmRef}>
-          <mesh position={[0, -0.25, 0]} castShadow>
-            <boxGeometry args={[0.12, 0.5, 0.12]} />
-            <meshStandardMaterial color={color} />
-          </mesh>
-        </group>
-
-        {/* แขนขวา */}
-        <group position={[0.35, 1.4, 0]} ref={rightArmRef}>
-          <mesh position={[0, -0.25, 0]} castShadow>
-            <boxGeometry args={[0.12, 0.5, 0.12]} />
-            <meshStandardMaterial color={color} />
-          </mesh>
-        </group>
-
-        {/* ดวงตา */}
-        <group position={[0, 1.7, 0.15]}>
-          <mesh position={[-0.08, 0, 0]}>
-            <sphereGeometry args={[0.04, 8, 8]} />
-            <meshBasicMaterial color="white" />
-          </mesh>
-          <mesh position={[0.08, 0, 0]}>
-            <sphereGeometry args={[0.04, 8, 8]} />
-            <meshBasicMaterial color="white" />
-          </mesh>
-        </group>
-      </group>
-
-      {/* ขาซ้าย */}
-      <group position={[-0.15, 0.75, 0]} ref={leftLegRef}>
-        <mesh position={[0, -0.35, 0]} castShadow>
-          <boxGeometry args={[0.15, 0.7, 0.15]} />
-          <meshStandardMaterial color={color} />
-        </mesh>
-      </group>
-
-      {/* ขาขวา */}
-      <group position={[0.15, 0.75, 0]} ref={rightLegRef}>
-        <mesh position={[0, -0.35, 0]} castShadow>
-          <boxGeometry args={[0.15, 0.7, 0.15]} />
-          <meshStandardMaterial color={color} />
-        </mesh>
-      </group>
-
-      {/* ป้ายชื่อ */}
-      <Html position={[0, 2.3, 0]} center>
-        <div className="flex flex-col items-center gap-1 pointer-events-none select-none">
-          <div className={`${isUser ? 'bg-secondary' : 'bg-primary'} text-white px-2 py-0.5 rounded-full text-[10px] font-bold shadow-lg whitespace-nowrap`}>
-            {name}
-          </div>
-          <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse border border-white" />
-        </div>
-      </Html>
-    </group>
-  );
-}
-
-/**
- * Building Component - ใช้แสดงผลอาคาร รวมถึง Small Villa
- */
-function Building({ item }: { item: MapItem }) {
-  return (
-    <group position={[item.x, (item.scale * 1.5) / 2, item.z]}>
-      <mesh castShadow receiveShadow>
-        <boxGeometry args={[item.scale * 2, item.scale * 1.5, item.scale * 2]} />
-        <meshStandardMaterial color={item.color} />
-      </mesh>
-      <Html position={[0, (item.scale * 1.5) / 2 + 0.5, 0]} center>
-        <div className="bg-black/80 text-white px-2 py-1 rounded text-[10px] whitespace-nowrap font-bold pointer-events-none select-none">
-          {item.name}
-        </div>
-      </Html>
-    </group>
-  );
-}
+import { AvatarModel } from './AvatarModel';
+import { Building, type MapItem } from './Building';
 
 function Player({ 
   item, 
@@ -203,7 +30,6 @@ function Player({
   const [isMoving, setIsMoving] = useState(false);
   const [isSprinting, setIsSprinting] = useState(false);
 
-  // FPS Camera Rotation State
   const rotation = useRef({ yaw: 0, pitch: 0 });
   const isMouseDown = useRef(false);
 
@@ -256,7 +82,6 @@ function Player({
     const currentSpeed = sprintActive ? SPRINT_SPEED : WALK_SPEED;
     setIsSprinting(sprintActive);
     
-    // 1. คำนวณทิศทางตามมุมกล้อง (ขนานพื้น XZ)
     const forward = new THREE.Vector3();
     camera.getWorldDirection(forward);
     forward.y = 0; 
@@ -280,7 +105,6 @@ function Player({
       let nextZ = groupRef.current.position.z + moveDir.z;
       const currentY = groupRef.current.position.y;
 
-      // Collision Detection
       for (const obj of obstacles) {
         if (obj.id === item.id) continue;
         let isColliding = false;
@@ -311,7 +135,6 @@ function Player({
       }
     }
 
-    // 2. Gravity & Jump
     let targetFloorY = 0;
     for (const obj of obstacles) {
       if (obj.type === 'building' && Math.abs(groupRef.current.position.x - obj.x) < obj.scale && Math.abs(groupRef.current.position.z - obj.z) < obj.scale) {
@@ -333,7 +156,6 @@ function Player({
       isGrounded.current = true;
     }
 
-    // 3. Camera Sync
     const headPos = new THREE.Vector3(groupRef.current.position.x, groupRef.current.position.y + 1.8, groupRef.current.position.z);
     
     if (viewMode === 'first') {
@@ -392,7 +214,6 @@ export function MapViewport() {
   const [viewMode, setViewMode] = useState<'third' | 'first'>('third');
   const controlsRef = useRef<any>(null);
   
-  // ข้อมูลของวัตถุทั้งหมดบนแผนที่ รวมถึง Small Villa (id: '6')
   const [items] = useState<MapItem[]>([
     { id: '1', type: 'building', x: -10, z: -10, scale: 3, name: 'Main HQ', color: '#6d28d9' },
     { id: '2', type: 'avatar', x: 0, z: 0, scale: 1, name: 'You (John)', color: '#7c3aed' },
