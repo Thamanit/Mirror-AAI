@@ -18,69 +18,145 @@ type MapItem = {
 };
 
 /**
- * AvatarModel - ส่วนที่ควบคุมรูปลักษณ์ของตัวละคร
- * หากคุณมีไฟล์ .GLB สามารถใช้ useGLTF จาก @react-three/drei มาใส่แทนที่กลุ่ม Mesh เหล่านี้ได้
+ * AvatarModel - ส่วนที่ควบคุมรูปลักษณ์และแอนิเมชันของตัวละคร
  */
 function AvatarModel({ 
   color, 
   name, 
   isUser = false, 
   visible = true,
+  isMoving = false,
+  isSprinting = false,
+  isGrounded = true,
   onDoubleClick 
 }: { 
   color: string, 
   name: string, 
   isUser?: boolean, 
   visible?: boolean,
+  isMoving?: boolean,
+  isSprinting?: boolean,
+  isGrounded?: boolean,
   onDoubleClick?: () => void
 }) {
+  const groupRef = useRef<THREE.Group>(null);
+  const bodyRef = useRef<THREE.Group>(null);
+  const leftArmRef = useRef<THREE.Mesh>(null);
+  const rightArmRef = useRef<THREE.Mesh>(null);
+  const leftLegRef = useRef<THREE.Mesh>(null);
+  const rightLegRef = useRef<THREE.Mesh>(null);
+
+  useFrame((state) => {
+    if (!visible) return;
+    const t = state.clock.getElapsedTime();
+    
+    // แอนิเมชันขณะเดิน
+    if (isMoving && isGrounded) {
+      const speed = isSprinting ? 12 : 7;
+      const walkCycle = t * speed;
+      
+      // การแกว่งแขน
+      if (leftArmRef.current) leftArmRef.current.rotation.x = Math.sin(walkCycle) * 0.6;
+      if (rightArmRef.current) rightArmRef.current.rotation.x = Math.sin(walkCycle + Math.PI) * 0.6;
+      
+      // การขยับขา
+      if (leftLegRef.current) leftLegRef.current.rotation.x = Math.sin(walkCycle + Math.PI) * 0.5;
+      if (rightLegRef.current) rightLegRef.current.rotation.x = Math.sin(walkCycle) * 0.5;
+      
+      // การโยกตัวขึ้นลงตามจังหวะเดิน
+      if (bodyRef.current) bodyRef.current.position.y = Math.abs(Math.sin(walkCycle * 2)) * 0.05;
+    } else {
+      // คืนค่าท่าทางปกติ (Idle)
+      const lerpSpeed = 0.1;
+      if (leftArmRef.current) leftArmRef.current.rotation.x = THREE.MathUtils.lerp(leftArmRef.current.rotation.x, 0, lerpSpeed);
+      if (rightArmRef.current) rightArmRef.current.rotation.x = THREE.MathUtils.lerp(rightArmRef.current.rotation.x, 0, lerpSpeed);
+      if (leftLegRef.current) leftLegRef.current.rotation.x = THREE.MathUtils.lerp(leftLegRef.current.rotation.x, 0, lerpSpeed);
+      if (rightLegRef.current) rightLegRef.current.rotation.x = THREE.MathUtils.lerp(rightLegRef.current.rotation.x, 0, lerpSpeed);
+      if (bodyRef.current) bodyRef.current.position.y = THREE.MathUtils.lerp(bodyRef.current.position.y, 0, lerpSpeed);
+      
+      // ท่าหายใจเบาๆ ตอนยืนนิ่ง
+      if (!isMoving && bodyRef.current) {
+        bodyRef.current.position.y = Math.sin(t * 2) * 0.02;
+      }
+    }
+
+    // แอนิเมชันขณะกระโดด (ขากางออกเล็กน้อย)
+    if (!isGrounded) {
+      const jumpLerp = 0.15;
+      if (leftLegRef.current) leftLegRef.current.rotation.x = THREE.MathUtils.lerp(leftLegRef.current.rotation.x, -0.4, jumpLerp);
+      if (rightLegRef.current) rightLegRef.current.rotation.x = THREE.MathUtils.lerp(rightLegRef.current.rotation.x, 0.4, jumpLerp);
+      if (leftArmRef.current) leftArmRef.current.rotation.z = THREE.MathUtils.lerp(leftArmRef.current.rotation.z, -0.3, jumpLerp);
+      if (rightArmRef.current) rightArmRef.current.rotation.z = THREE.MathUtils.lerp(rightArmRef.current.rotation.z, 0.3, jumpLerp);
+    } else {
+      if (leftArmRef.current) leftArmRef.current.rotation.z = THREE.MathUtils.lerp(leftArmRef.current.rotation.z, 0, 0.1);
+      if (rightArmRef.current) rightArmRef.current.rotation.z = THREE.MathUtils.lerp(rightArmRef.current.rotation.z, 0, 0.1);
+    }
+  });
+
   if (!visible) return null;
 
   return (
-    <group position={[0, 0, 0]} onDoubleClick={onDoubleClick}>
-      {/* ส่วนตัวละคร */}
-      <Float speed={isUser ? 0 : 1.5} rotationIntensity={isUser ? 0 : 0.2} floatIntensity={isUser ? 0 : 0.5}>
-        <group position={[0, 0.9, 0]}>
-          {/* ลำตัว (Body) */}
-          <mesh castShadow>
-            <boxGeometry args={[0.6, 0.8, 0.3]} />
-            <meshStandardMaterial color={color} />
-          </mesh>
-          
-          {/* ส่วนหัว (Head) */}
-          <mesh position={[0, 0.7, 0]} castShadow>
-            <boxGeometry args={[0.45, 0.45, 0.4]} />
-            <meshStandardMaterial color={color} />
-          </mesh>
+    <group ref={groupRef} onDoubleClick={onDoubleClick}>
+      <group ref={bodyRef}>
+        {/* ลำตัว (Body) */}
+        <mesh position={[0, 1.1, 0]} castShadow>
+          <boxGeometry args={[0.5, 0.7, 0.25]} />
+          <meshStandardMaterial color={color} />
+        </mesh>
+        
+        {/* ส่วนหัว (Head) */}
+        <mesh position={[0, 1.65, 0]} castShadow>
+          <boxGeometry args={[0.35, 0.35, 0.3]} />
+          <meshStandardMaterial color={color} />
+        </mesh>
 
-          {/* แขนซ้าย (Left Arm) */}
-          <mesh position={[-0.4, 0.1, 0]} castShadow>
-            <boxGeometry args={[0.15, 0.6, 0.15]} />
+        {/* แขนซ้าย (Left Arm) */}
+        <group position={[-0.35, 1.4, 0]} ref={leftArmRef}>
+          <mesh position={[0, -0.25, 0]} castShadow>
+            <boxGeometry args={[0.12, 0.5, 0.12]} />
             <meshStandardMaterial color={color} />
           </mesh>
-
-          {/* แขนขวา (Right Arm) */}
-          <mesh position={[0.4, 0.1, 0]} castShadow>
-            <boxGeometry args={[0.15, 0.6, 0.15]} />
-            <meshStandardMaterial color={color} />
-          </mesh>
-
-          {/* ดวงตา (Eyes) - เพื่อให้รู้ทิศทางด้านหน้า */}
-          <group position={[0, 0.75, 0.2]}>
-            <mesh position={[-0.12, 0, 0]}>
-              <sphereGeometry args={[0.05, 8, 8]} />
-              <meshBasicMaterial color="white" />
-            </mesh>
-            <mesh position={[0.12, 0, 0]}>
-              <sphereGeometry args={[0.05, 8, 8]} />
-              <meshBasicMaterial color="white" />
-            </mesh>
-          </group>
         </group>
-      </Float>
+
+        {/* แขนขวา (Right Arm) */}
+        <group position={[0.35, 1.4, 0]} ref={rightArmRef}>
+          <mesh position={[0, -0.25, 0]} castShadow>
+            <boxGeometry args={[0.12, 0.5, 0.12]} />
+            <meshStandardMaterial color={color} />
+          </mesh>
+        </group>
+
+        {/* ดวงตา (Eyes) */}
+        <group position={[0, 1.7, 0.15]}>
+          <mesh position={[-0.08, 0, 0]}>
+            <sphereGeometry args={[0.04, 8, 8]} />
+            <meshBasicMaterial color="white" />
+          </mesh>
+          <mesh position={[0.08, 0, 0]}>
+            <sphereGeometry args={[0.04, 8, 8]} />
+            <meshBasicMaterial color="white" />
+          </mesh>
+        </group>
+      </group>
+
+      {/* ขาซ้าย (Left Leg) */}
+      <group position={[-0.15, 0.75, 0]} ref={leftLegRef}>
+        <mesh position={[0, -0.35, 0]} castShadow>
+          <boxGeometry args={[0.15, 0.7, 0.15]} />
+          <meshStandardMaterial color={color} />
+        </mesh>
+      </group>
+
+      {/* ขาขวา (Right Leg) */}
+      <group position={[0.15, 0.75, 0]} ref={rightLegRef}>
+        <mesh position={[0, -0.35, 0]} castShadow>
+          <boxGeometry args={[0.15, 0.7, 0.15]} />
+          <meshStandardMaterial color={color} />
+        </mesh>
+      </group>
 
       {/* ป้ายชื่อ (Name Tag) */}
-      <Html position={[0, 2.2, 0]} center>
+      <Html position={[0, 2.3, 0]} center>
         <div className="flex flex-col items-center gap-1 pointer-events-none select-none">
           <div className={`${isUser ? 'bg-secondary' : 'bg-primary'} text-white px-2 py-0.5 rounded-full text-[10px] font-bold shadow-lg whitespace-nowrap`}>
             {name}
@@ -127,7 +203,10 @@ function Player({
   const velocity = useRef(new THREE.Vector3());
   const isGrounded = useRef(true);
   
-  // FPS Camera Rotation State (Manual control to avoid OrbitControls fighting)
+  const [isMoving, setIsMoving] = useState(false);
+  const [isSprinting, setIsSprinting] = useState(false);
+
+  // FPS Camera Rotation State
   const rotation = useRef({ yaw: 0, pitch: 0 });
   const isMouseDown = useRef(false);
 
@@ -182,9 +261,11 @@ function Player({
     if (!groupRef.current) return;
 
     const dt = Math.min(delta, 0.1);
-    const currentSpeed = keys.current['shift'] ? SPRINT_SPEED : WALK_SPEED;
+    const sprintActive = keys.current['shift'];
+    const currentSpeed = sprintActive ? SPRINT_SPEED : WALK_SPEED;
+    setIsSprinting(sprintActive);
     
-    // 1. Calculate direction based on camera orientation
+    // 1. ทิศทางตามมุมกล้อง
     const forward = new THREE.Vector3();
     camera.getWorldDirection(forward);
     forward.y = 0; 
@@ -198,13 +279,17 @@ function Player({
     if (keys.current['a'] || keys.current['arrowleft']) moveDir.sub(right);
     if (keys.current['d'] || keys.current['arrowright']) moveDir.add(right);
 
-    if (moveDir.length() > 0) {
+    const moving = moveDir.length() > 0;
+    setIsMoving(moving);
+
+    if (moving) {
       moveDir.normalize().multiplyScalar(currentSpeed * dt);
       
       let nextX = groupRef.current.position.x + moveDir.x;
       let nextZ = groupRef.current.position.z + moveDir.z;
       const currentY = groupRef.current.position.y;
 
+      // Collision Detection
       for (const obj of obstacles) {
         if (obj.id === item.id) continue;
         let isColliding = false;
@@ -229,13 +314,14 @@ function Player({
       groupRef.current.position.x = nextX;
       groupRef.current.position.z = nextZ;
       
+      // หมุนตัวละครในโหมดบุคคลที่สาม
       if (viewMode === 'third') {
         const targetRotation = Math.atan2(moveDir.x, moveDir.z);
         groupRef.current.rotation.y = THREE.MathUtils.lerp(groupRef.current.rotation.y, targetRotation, 0.15);
       }
     }
 
-    // 2. Physics (Gravity & Jump)
+    // 2. ฟิสิกส์ (แรงโน้มถ่วงและการกระโดด)
     let targetFloorY = 0;
     for (const obj of obstacles) {
       if (obj.type === 'building' && Math.abs(groupRef.current.position.x - obj.x) < obj.scale && Math.abs(groupRef.current.position.z - obj.z) < obj.scale) {
@@ -259,7 +345,7 @@ function Player({
       isGrounded.current = false;
     }
 
-    // 3. Camera Sync - True FPS Logic
+    // 3. Camera Sync
     const headPos = new THREE.Vector3(groupRef.current.position.x, groupRef.current.position.y + 1.8, groupRef.current.position.z);
     
     if (viewMode === 'first') {
@@ -281,6 +367,9 @@ function Player({
         name={item.name} 
         isUser={true} 
         visible={viewMode === 'third'}
+        isMoving={isMoving}
+        isSprinting={isSprinting}
+        isGrounded={isGrounded.current}
         onDoubleClick={() => setViewMode('first')}
       />
     </group>
