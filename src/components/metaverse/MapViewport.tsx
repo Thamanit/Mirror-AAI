@@ -130,30 +130,31 @@ function Player({
         const margin = playerRadius;
 
         if (obj.type === 'building') {
-          // A building is a box of width/depth = obj.scale * 2, height = obj.scale * 1.5
-          const halfSize = obj.scale; 
-          const height = obj.scale * 1.5;
+          // Default Building logic: block movement if it's the primitive box (no modelUrl)
+          // If modelUrl exists, we ALLOW entering (no horizontal blocking)
+          if (!obj.modelUrl) {
+            const halfSize = obj.scale; 
+            const height = obj.scale * 1.5;
 
-          // Check if player's current height is within building height range
-          if (currentY < height - 0.2) {
-            // Simple bounding box check
-            if (Math.abs(nextX - obj.x) < halfSize + margin && 
-                Math.abs(nextZ - obj.z) < halfSize + margin) {
-              isColliding = true;
+            // Check if player's current height is within building height range
+            if (currentY < height - 0.2) {
+              if (Math.abs(nextX - obj.x) < halfSize + margin && 
+                  Math.abs(nextZ - obj.z) < halfSize + margin) {
+                isColliding = true;
+              }
             }
           }
         } else if (obj.type === 'robot' || obj.type === 'avatar') {
-          // Simple sphere collision
+          // Simple sphere collision for other entities
           const dist = Math.sqrt((nextX - obj.x) ** 2 + (nextZ - obj.z) ** 2);
           if (dist < 1.2 * (obj.scale || 1) + margin) isColliding = true;
         }
 
         if (isColliding) {
-          // Push back logic
+          // Simple bounce/push-back
           const pushDir = new THREE.Vector3(groupRef.current.position.x - obj.x, 0, groupRef.current.position.z - obj.z).normalize();
           nextX = groupRef.current.position.x + pushDir.x * BOUNCE_INTENSITY;
           nextZ = groupRef.current.position.z + pushDir.z * BOUNCE_INTENSITY;
-          // Stop movement in that direction
           moveDir.set(0, 0, 0);
         }
       }
@@ -167,18 +168,22 @@ function Player({
       }
     }
 
-    // Ground & Floor Logic (Standing on buildings)
+    // Ground & Floor Logic (Standing on buildings / rooftops)
     let targetFloorY = 0;
     for (const obj of obstacles) {
       if (obj.type === 'building') {
         const halfSize = obj.scale;
         const height = obj.scale * 1.5;
+        // If within building bounds horizontally
         if (Math.abs(groupRef.current.position.x - obj.x) < halfSize && 
             Math.abs(groupRef.current.position.z - obj.z) < halfSize) {
-          // If we are above the building, set floor to roof
+          
+          // If we are above the building, treat the top surface as a floor
           if (groupRef.current.position.y >= height - 0.4) {
             targetFloorY = height;
           }
+          // Note: If inside a custom model (modelUrl), targetFloorY remains 0 (ground)
+          // letting the player walk on the ground inside the house.
         }
       }
     }
