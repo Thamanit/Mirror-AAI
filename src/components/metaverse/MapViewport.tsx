@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState, useEffect, Suspense, useRef, useMemo } from 'react';
@@ -214,15 +215,29 @@ function Player({
         scale={customSettings.scale}
         modelUrl={customSettings.modelUrl}
         onDoubleClick={() => setViewMode('first')}
-        onRightClick={onAvatarRightClick}
+        onAvatarRightClick={onAvatarRightClick}
       />
     </group>
   );
 }
 
-function Cobot({ item }: { item: MapItem }) {
+function Cobot({ item, onRightClick }: { item: MapItem, onRightClick: (id: string) => void }) {
+  const rotation = item.rotation ?? 0;
+  const posY = item.y ?? 0;
+  const scale = item.scale ?? 1;
+
   return (
-    <group position={[item.x, (item.y ?? 0) + 0.5, item.z]}>
+    <group 
+      position={[item.x, posY + 0.5, item.z]} 
+      rotation={[0, rotation, 0]}
+      scale={[scale, scale, scale]}
+      onContextMenu={(e) => {
+        e.stopPropagation();
+        // @ts-ignore
+        e.nativeEvent.preventDefault();
+        onRightClick(item.id);
+      }}
+    >
       <Float speed={5} rotationIntensity={0.5} floatIntensity={1.5}>
         <mesh castShadow scale={[0.6, 0.6, 0.6]}>
           <boxGeometry args={[0.8, 0.8, 0.8]} />
@@ -324,7 +339,7 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
     }
   };
 
-  const activeBuilding = items.find(i => i.id === editingBuildingId);
+  const activeItem = items.find(i => i.id === editingBuildingId);
 
   if (!mounted) return <div className="w-full h-full bg-[#E8E1F0]" />;
 
@@ -378,7 +393,16 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
               />
             );
             if (item.type === 'avatar') return <group key={item.id} position={[item.x, item.y ?? 0, item.z]}><AvatarModel color={item.color} name={item.name} /></group>;
-            if (item.type === 'robot') return <Cobot key={item.id} item={item} />;
+            if (item.type === 'robot') return (
+              <Cobot 
+                key={item.id} 
+                item={item} 
+                onRightClick={(id) => {
+                  setIsCustomizingAvatar(false);
+                  setEditingBuildingId(id);
+                }}
+              />
+            );
             return null;
           })}
 
@@ -394,7 +418,7 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                 {isCustomizingAvatar ? (
                   <><Settings className="w-5 h-5 text-primary" /> Avatar Settings</>
                 ) : (
-                  <><Settings className="w-5 h-5 text-secondary" /> Edit Settings -{activeBuilding?.name}-</>
+                  <><Settings className={`w-5 h-5 ${activeItem?.type === 'robot' ? 'text-secondary' : 'text-primary'}`} /> Edit Settings -{activeItem?.name}-</>
                 )}
               </CardTitle>
               <Button 
@@ -448,11 +472,11 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                 <>
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
-                      <Label className="flex items-center gap-2 font-bold"><Ruler className="w-4 h-4 text-secondary" /> Scale</Label>
+                      <Label className="flex items-center gap-2 font-bold"><Ruler className="w-4 h-4 text-primary" /> Scale</Label>
                       <div className="flex items-center gap-1">
                         <Input 
                           type="number" 
-                          value={activeBuilding?.scale || 1} 
+                          value={activeItem?.scale || 1} 
                           onChange={(e) => {
                             const val = parseFloat(e.target.value);
                             if (!isNaN(val) && editingBuildingId) onUpdateItem(editingBuildingId, { scale: val });
@@ -464,18 +488,18 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                       </div>
                     </div>
                     <Slider 
-                      value={[activeBuilding?.scale ?? 1]} 
+                      value={[activeItem?.scale ?? 1]} 
                       onValueChange={(v) => editingBuildingId && onUpdateItem(editingBuildingId, { scale: v[0] })}
                       min={0.5} max={10} step={0.1}
                     />
                   </div>
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
-                      <Label className="flex items-center gap-2 font-bold"><Sun className="w-4 h-4 text-secondary" /> Brightness</Label>
+                      <Label className="flex items-center gap-2 font-bold"><Sun className="w-4 h-4 text-primary" /> Brightness</Label>
                       <div className="flex items-center gap-1">
                         <Input 
                           type="number" 
-                          value={activeBuilding?.intensity || 1} 
+                          value={activeItem?.intensity || 1} 
                           onChange={(e) => {
                             const val = parseFloat(e.target.value);
                             if (!isNaN(val) && editingBuildingId) onUpdateItem(editingBuildingId, { intensity: val });
@@ -487,19 +511,21 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                       </div>
                     </div>
                     <Slider 
-                      value={[activeBuilding?.intensity ?? 1]} 
+                      value={[activeItem?.intensity ?? 1]} 
                       onValueChange={(v) => editingBuildingId && onUpdateItem(editingBuildingId, { intensity: v[0] })}
                       min={0} max={5} step={0.1}
                     />
                   </div>
-                  <div className="space-y-4">
-                    <Label className="flex items-center gap-2 font-bold"><Upload className="w-4 h-4 text-secondary" /> Custom Model (.FBX)</Label>
-                    <input type="file" accept=".fbx" onChange={handleBuildingModelUpload} className="hidden" id="building-upload-panel" />
-                    <label htmlFor="building-upload-panel" className="flex flex-col items-center justify-center border-2 border-dashed rounded-2xl p-4 hover:bg-muted/50 cursor-pointer transition-all">
-                      <Upload className="w-6 h-6 text-muted-foreground mb-2" />
-                      <span className="text-xs font-medium">Upload FBX Asset</span>
-                    </label>
-                  </div>
+                  {activeItem?.type === 'building' && (
+                    <div className="space-y-4">
+                      <Label className="flex items-center gap-2 font-bold"><Upload className="w-4 h-4 text-primary" /> Custom Model (.FBX)</Label>
+                      <input type="file" accept=".fbx" onChange={handleBuildingModelUpload} className="hidden" id="building-upload-panel" />
+                      <label htmlFor="building-upload-panel" className="flex flex-col items-center justify-center border-2 border-dashed rounded-2xl p-4 hover:bg-muted/50 cursor-pointer transition-all">
+                        <Upload className="w-6 h-6 text-muted-foreground mb-2" />
+                        <span className="text-xs font-medium">Upload FBX Asset</span>
+                      </label>
+                    </div>
+                  )}
                   <div className="p-3 bg-primary/5 rounded-xl border border-primary/20">
                     <p className="text-[10px] font-bold text-primary uppercase mb-1">Editing Tips</p>
                     <div className="space-y-1">

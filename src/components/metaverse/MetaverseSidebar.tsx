@@ -1,3 +1,4 @@
+
 "use client"
 
 import * as React from "react"
@@ -9,7 +10,8 @@ import {
   LayoutGrid,
   Map as MapIcon,
   Bot,
-  PlusCircle
+  PlusCircle,
+  Plus
 } from "lucide-react"
 
 import {
@@ -37,21 +39,32 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { MapItem } from "./Building"
 
 interface MetaverseSidebarProps {
   onAddBuilding: (name: string) => void;
+  onAddCobot: (name: string) => void;
 }
 
-export function MetaverseSidebar({ onAddBuilding }: MetaverseSidebarProps) {
+export function MetaverseSidebar({ onAddBuilding, onAddCobot }: MetaverseSidebarProps) {
   const [newBuildingName, setNewBuildingName] = React.useState("")
-  const [isDialogOpen, setIsDialogOpen] = React.useState(false)
+  const [isBuildingDialogOpen, setIsBuildingDialogOpen] = React.useState(false)
+  
+  const [newCobotName, setNewCobotName] = React.useState("")
+  const [isCobotDialogOpen, setIsCobotDialogOpen] = React.useState(false)
 
-  const handleCreate = () => {
+  const handleCreateBuilding = () => {
     if (newBuildingName.trim()) {
       onAddBuilding(newBuildingName)
       setNewBuildingName("")
-      setIsDialogOpen(false)
+      setIsBuildingDialogOpen(false)
+    }
+  }
+
+  const handleCreateCobot = () => {
+    if (newCobotName.trim()) {
+      onAddCobot(newCobotName)
+      setNewCobotName("")
+      setIsCobotDialogOpen(false)
     }
   }
 
@@ -79,7 +92,7 @@ export function MetaverseSidebar({ onAddBuilding }: MetaverseSidebarProps) {
               </SidebarMenuItem>
               
               <SidebarMenuItem>
-                <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
+                <Dialog open={isBuildingDialogOpen} onOpenChange={setIsBuildingDialogOpen}>
                   <DialogTrigger asChild>
                     <SidebarMenuButton tooltip="Create Building" className="text-primary hover:text-primary hover:bg-primary/10">
                       <PlusCircle className="w-5 h-5" />
@@ -102,13 +115,50 @@ export function MetaverseSidebar({ onAddBuilding }: MetaverseSidebarProps) {
                           value={newBuildingName}
                           onChange={(e) => setNewBuildingName(e.target.value)}
                           className="rounded-xl"
-                          onKeyDown={(e) => e.key === 'Enter' && handleCreate()}
+                          onKeyDown={(e) => e.key === 'Enter' && handleCreateBuilding()}
                         />
                       </div>
                     </div>
                     <DialogFooter>
-                      <Button onClick={handleCreate} className="w-full rounded-xl bg-primary text-white h-12">
+                      <Button onClick={handleCreateBuilding} className="w-full rounded-xl bg-primary text-white h-12">
                         Deploy Building
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </SidebarMenuItem>
+
+              <SidebarMenuItem>
+                <Dialog open={isCobotDialogOpen} onOpenChange={setIsCobotDialogOpen}>
+                  <DialogTrigger asChild>
+                    <SidebarMenuButton tooltip="Deploy AI Cobot" className="text-secondary hover:text-secondary hover:bg-secondary/10">
+                      <Plus className="w-5 h-5" />
+                      <span>New AI Cobot</span>
+                    </SidebarMenuButton>
+                  </DialogTrigger>
+                  <DialogContent className="rounded-3xl">
+                    <DialogHeader>
+                      <DialogTitle className="text-2xl font-headline">Deploy New AI Cobot</DialogTitle>
+                      <DialogDescription>
+                        Give your new collaborative robot a name.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4">
+                      <div className="grid gap-2">
+                        <Label htmlFor="cobot-name">Cobot Name</Label>
+                        <Input 
+                          id="cobot-name" 
+                          placeholder="e.g. Workshop Helper" 
+                          value={newCobotName}
+                          onChange={(e) => setNewCobotName(e.target.value)}
+                          className="rounded-xl"
+                          onKeyDown={(e) => e.key === 'Enter' && handleCreateCobot()}
+                        />
+                      </div>
+                    </div>
+                    <DialogFooter>
+                      <Button onClick={handleCreateCobot} className="w-full rounded-xl bg-secondary text-white h-12">
+                        Activate Cobot
                       </Button>
                     </DialogFooter>
                   </DialogContent>

@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState } from 'react';
@@ -26,7 +27,7 @@ export default function MetaversePage() {
   const [items, setItems] = useState<MapItem[]>([
     { id: '1', type: 'building', x: -10, z: -10, scale: 3, name: 'Main HQ', color: '#6d28d9', intensity: 1 },
     { id: '2', type: 'avatar', x: 0, z: 0, scale: 1, name: 'You (John)', color: '#7c3aed' },
-    { id: '3', type: 'robot', x: 5, z: -5, scale: 1.2, name: 'AI Cobot Helper', color: '#ffffff' },
+    { id: '3', type: 'robot', x: 5, z: -5, scale: 1.2, name: 'AI Cobot Helper', color: '#ffffff', intensity: 1 },
     { id: '4', type: 'avatar', x: -3, z: 4, scale: 1, name: 'Ami', color: '#db2777' },
     { id: '5', type: 'building', x: 12, z: 12, scale: 4, name: 'A1', color: '#4f46e5', intensity: 1 },
   ]);
@@ -52,6 +53,26 @@ export default function MetaversePage() {
     });
   };
 
+  const handleAddCobot = (name: string) => {
+    const newCobot: MapItem = {
+      id: Date.now().toString(),
+      type: 'robot',
+      x: (Math.random() * 20) - 10,
+      z: (Math.random() * 20) - 10,
+      scale: 1,
+      name: name,
+      color: '#ffffff',
+      intensity: 1,
+    };
+    
+    setItems(prev => [...prev, newCobot]);
+    
+    toast({
+      title: "AI Cobot Deployed",
+      description: `${name} is now active in the metaverse.`,
+    });
+  };
+
   const handleUpdateItem = (id: string, updates: Partial<MapItem>) => {
     setItems(prev => prev.map(item => item.id === id ? { ...item, ...updates } : item));
   };
@@ -59,7 +80,10 @@ export default function MetaversePage() {
   return (
     <SidebarProvider>
       <div className="flex h-screen w-full overflow-hidden bg-background">
-        <MetaverseSidebar onAddBuilding={handleAddBuilding} />
+        <MetaverseSidebar 
+          onAddBuilding={handleAddBuilding} 
+          onAddCobot={handleAddCobot}
+        />
         <SidebarInset className="flex flex-col relative overflow-hidden">
           <div className="flex-1 relative bg-muted/20">
             <MapViewport items={items} onUpdateItem={handleUpdateItem} />
