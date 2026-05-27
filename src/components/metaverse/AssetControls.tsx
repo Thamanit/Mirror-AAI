@@ -49,7 +49,7 @@ export function AssetControls() {
           <div className="grid gap-6 py-4">
             <div className="grid gap-2">
               <Label htmlFor="name">Asset Name</Label>
-              <Input id="name" placeholder="E.g. Summer House" className="rounded-xl" />
+              <Input id="name" placeholder="E.g. Cobot Helper" className="rounded-xl" />
             </div>
             <div className="grid gap-2">
               <Label>Asset Type</Label>
@@ -60,7 +60,7 @@ export function AssetControls() {
                 </Button>
                 <Button variant="outline" className="flex flex-col h-20 gap-2 rounded-xl border-2">
                   <Bot className="w-5 h-5" />
-                  <span className="text-xs">Robot</span>
+                  <span className="text-xs">Cobot</span>
                 </Button>
                 <Button variant="outline" className="flex flex-col h-20 gap-2 rounded-xl border-2">
                   <Box className="w-5 h-5" />

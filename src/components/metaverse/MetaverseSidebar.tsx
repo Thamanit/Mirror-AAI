@@ -122,9 +122,9 @@ export function MetaverseSidebar({ onAddBuilding }: MetaverseSidebarProps) {
                 </SidebarMenuButton>
               </SidebarMenuItem>
               <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Robots">
+                <SidebarMenuButton tooltip="AI Cobots">
                   <Bot />
-                  <span>AI Robots</span>
+                  <span>AI Cobots</span>
                 </SidebarMenuButton>
               </SidebarMenuItem>
             </SidebarMenu>

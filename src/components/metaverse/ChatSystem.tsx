@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState, useEffect, useRef } from 'react';
@@ -30,7 +29,7 @@ export function ChatSystem() {
     setMounted(true);
     // Initialize messages strictly on the client after mounting
     setMessages([
-      { id: '1', sender: 'OmniVerse Bot', text: 'Welcome to the metaverse! Upload models or chat with friends.', timestamp: new Date(), isAI: true },
+      { id: '1', sender: 'OmniVerse Cobot', text: 'Hello! I am your AI Cobot assistant. How can we collaborate today?', timestamp: new Date(), isAI: true },
       { id: '2', sender: 'Ami', text: 'Hey, look at my new building!', timestamp: new Date() },
     ]);
   }, []);
@@ -51,7 +50,7 @@ export function ChatSystem() {
     if (input.toLowerCase().startsWith('@robot')) {
       const response = await chatWithAIRobot({
         message: input.replace('@robot', '').trim(),
-        robotPersonality: "A helpful and futuristic metaverse guide robot named OmniBot. You are friendly and concise."
+        robotPersonality: "A helpful and futuristic AI Cobot guide named OmniBot. You are friendly, collaborative, safety-focused, and concise."
       });
       
       setMessages(prev => [...prev, {
@@ -90,7 +89,7 @@ export function ChatSystem() {
           <div className="w-8 h-8 bg-primary/10 rounded-lg flex items-center justify-center">
             <MessageCircle className="w-4 h-4 text-primary" />
           </div>
-          <h4 className="font-bold font-headline">Meta Chat</h4>
+          <h4 className="font-bold font-headline">Cobot Chat</h4>
         </div>
         <div className="flex items-center gap-1">
           <Button 
@@ -163,7 +162,7 @@ export function ChatSystem() {
               value={input}
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={(e) => e.key === 'Enter' && handleSend()}
-              placeholder="Type @Robot to chat..." 
+              placeholder="Type @Robot to chat with Cobot..." 
               className="pr-10 bg-background border shadow-inner rounded-xl h-11 focus-visible:ring-primary"
             />
             <Button variant="ghost" size="icon" className="absolute right-1 top-1/2 -translate-y-1/2 text-muted-foreground h-8 w-8 hover:bg-transparent">

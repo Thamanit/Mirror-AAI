@@ -220,22 +220,22 @@ function Player({
   );
 }
 
-function Robot({ item }: { item: MapItem }) {
+function Cobot({ item }: { item: MapItem }) {
   return (
-    <group position={[item.x, (item.y ?? 0) + 0.6, item.z]}>
-      <Float speed={5} rotationIntensity={1} floatIntensity={2}>
-        <mesh castShadow>
+    <group position={[item.x, (item.y ?? 0) + 0.5, item.z]}>
+      <Float speed={5} rotationIntensity={0.5} floatIntensity={1.5}>
+        <mesh castShadow scale={[0.6, 0.6, 0.6]}>
           <boxGeometry args={[0.8, 0.8, 0.8]} />
-          <meshStandardMaterial color="#fff" metalness={0.8} roughness={0.2} />
+          <meshStandardMaterial color="#f0f0f0" metalness={0.9} roughness={0.1} />
         </mesh>
-        <mesh position={[0, 0.2, 0.41]} >
-          <planeGeometry args={[0.5, 0.2]} />
-          <meshBasicMaterial color="#00ff00" />
+        <mesh position={[0, 0.1, 0.25]} >
+          <planeGeometry args={[0.4, 0.15]} />
+          <meshBasicMaterial color="#3b82f6" />
         </mesh>
       </Float>
-      <Html position={[0, 1.2, 0]} center>
-        <div className="bg-white border-2 border-primary/20 text-foreground px-2 py-0.5 rounded text-[10px] font-mono font-bold flex items-center gap-1 shadow-md pointer-events-none select-none">
-          <Bot className="w-3 h-3 text-primary" />
+      <Html position={[0, 1.0, 0]} center>
+        <div className="bg-blue-50 border-2 border-blue-200 text-blue-700 px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 shadow-sm pointer-events-none select-none">
+          <Bot className="w-3 h-3" />
           {item.name}
         </div>
       </Html>
@@ -378,7 +378,7 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
               />
             );
             if (item.type === 'avatar') return <group key={item.id} position={[item.x, item.y ?? 0, item.z]}><AvatarModel color={item.color} name={item.name} /></group>;
-            if (item.type === 'robot') return <Robot key={item.id} item={item} />;
+            if (item.type === 'robot') return <Cobot key={item.id} item={item} />;
             return null;
           })}
 
