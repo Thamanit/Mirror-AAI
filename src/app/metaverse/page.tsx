@@ -24,12 +24,13 @@ const AssetControls = dynamic(() => import('@/components/metaverse/AssetControls
 
 export default function MetaversePage() {
   const { toast } = useToast();
+  const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [items, setItems] = useState<MapItem[]>([
-    { id: '1', type: 'building', x: -10, z: -10, scale: 3, name: 'Main HQ', color: '#6d28d9', intensity: 1 },
-    { id: '2', type: 'avatar', x: 0, z: 0, scale: 1, name: 'You (John)', color: '#7c3aed' },
-    { id: '3', type: 'robot', x: 5, z: -5, scale: 1.2, name: 'AI Cobot Helper', color: '#ffffff', intensity: 1 },
-    { id: '4', type: 'avatar', x: -3, z: 4, scale: 1, name: 'Ami', color: '#db2777' },
-    { id: '5', type: 'building', x: 12, z: 12, scale: 4, name: 'A1', color: '#4f46e5', intensity: 1 },
+    { id: '1', type: 'building', x: -10, z: -10, scale: 3, name: 'Main HQ', color: '#6d28d9', intensity: 1, visible: true },
+    { id: '2', type: 'avatar', x: 0, z: 0, scale: 1, name: 'You (John)', color: '#7c3aed', visible: true },
+    { id: '3', type: 'robot', x: 5, z: -5, scale: 1.2, name: 'AI Cobot Helper', color: '#ffffff', intensity: 1, visible: true },
+    { id: '4', type: 'avatar', x: -3, z: 4, scale: 1, name: 'Ami', color: '#db2777', visible: true },
+    { id: '5', type: 'building', x: 12, z: 12, scale: 4, name: 'Warehouse A1', color: '#4f46e5', intensity: 1, visible: true },
   ]);
 
   const handleAddBuilding = (name: string) => {
@@ -42,14 +43,15 @@ export default function MetaversePage() {
       name: name,
       color: `hsl(${Math.random() * 360}, 70%, 60%)`,
       intensity: 1,
-      modelUrl: null
+      modelUrl: null,
+      visible: true
     };
     
     setItems(prev => [...prev, newBuilding]);
     
     toast({
       title: "Building Created",
-      description: `${name} has been added to the map. Right-click it to customize.`,
+      description: `${name} has been added to the map.`,
     });
   };
 
@@ -63,6 +65,7 @@ export default function MetaversePage() {
       name: name,
       color: '#ffffff',
       intensity: 1,
+      visible: true
     };
     
     setItems(prev => [...prev, newCobot]);
@@ -77,16 +80,28 @@ export default function MetaversePage() {
     setItems(prev => prev.map(item => item.id === id ? { ...item, ...updates } : item));
   };
 
+  const handleSelectItem = (id: string) => {
+    setSelectedItemId(id);
+  };
+
   return (
     <SidebarProvider>
       <div className="flex h-screen w-full overflow-hidden bg-background">
         <MetaverseSidebar 
           onAddBuilding={handleAddBuilding} 
           onAddCobot={handleAddCobot}
+          items={items}
+          onSelectItem={handleSelectItem}
+          selectedItemId={selectedItemId}
         />
         <SidebarInset className="flex flex-col relative overflow-hidden">
           <div className="flex-1 relative bg-muted/20">
-            <MapViewport items={items} onUpdateItem={handleUpdateItem} />
+            <MapViewport 
+              items={items} 
+              onUpdateItem={handleUpdateItem} 
+              selectedItemId={selectedItemId}
+              onSelectItem={handleSelectItem}
+            />
             
             <div className="absolute top-6 left-6 right-6 flex justify-between items-start pointer-events-none">
               <div className="bg-card/90 backdrop-blur-md border-2 rounded-2xl p-4 shadow-2xl pointer-events-auto">

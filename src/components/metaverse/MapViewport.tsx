@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState, useEffect, Suspense, useRef, useMemo } from 'react';
@@ -262,14 +263,15 @@ function Cobot({ item, onRightClick }: { item: MapItem, onRightClick: (id: strin
 interface MapViewportProps {
   items: MapItem[];
   onUpdateItem: (id: string, updates: Partial<MapItem>) => void;
+  selectedItemId?: string | null;
+  onSelectItem?: (id: string | null) => void;
 }
 
-export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
+export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem }: MapViewportProps) {
   const { toast } = useToast();
   const [mounted, setMounted] = useState(false);
   const [viewMode, setViewMode] = useState<'third' | 'first'>('third');
   const [isCustomizingAvatar, setIsCustomizingAvatar] = useState(false);
-  const [editingBuildingId, setEditingBuildingId] = useState<string | null>(null);
   const [avatarSettings, setAvatarSettings] = useState({
     scale: 1,
     modelUrl: null as string | null
@@ -282,13 +284,13 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
   }, []);
 
   useEffect(() => {
-    if (!editingBuildingId) return;
+    if (!selectedItemId || selectedItemId === '2') return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
       const step = 0.2;
       const rotStep = Math.PI / 18;
       const key = e.key.toLowerCase();
-      const currentItem = items.find(i => i.id === editingBuildingId);
+      const currentItem = items.find(i => i.id === selectedItemId);
       if (!currentItem) return;
 
       if (['w', 'a', 's', 'd', '+', '=', '-', 'e', 'q'].includes(key)) {
@@ -308,13 +310,13 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
         if (key === '+' || key === '=') newRot += rotStep;
         if (key === '-') newRot -= rotStep;
 
-        onUpdateItem(editingBuildingId, { x: newX, y: newY, z: newZ, rotation: newRot });
+        onUpdateItem(selectedItemId, { x: newX, y: newY, z: newZ, rotation: newRot });
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [editingBuildingId, items, onUpdateItem]);
+  }, [selectedItemId, items, onUpdateItem]);
 
   const handleAvatarModelUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -330,9 +332,9 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
 
   const handleBuildingModelUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file && editingBuildingId) {
+    if (file && selectedItemId) {
       const url = URL.createObjectURL(file);
-      onUpdateItem(editingBuildingId, { modelUrl: url });
+      onUpdateItem(selectedItemId, { modelUrl: url });
       toast({
         title: "Building Model Updated",
         description: "FBX model applied to building.",
@@ -340,7 +342,7 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
     }
   };
 
-  const activeItem = items.find(i => i.id === editingBuildingId);
+  const activeItem = items.find(i => i.id === selectedItemId);
 
   if (!mounted) return <div className="w-full h-full bg-[#E8E1F0]" />;
 
@@ -376,9 +378,9 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                 setViewMode={setViewMode}
                 controlsRef={controlsRef}
                 customSettings={avatarSettings}
-                isDisabled={!!editingBuildingId || isCustomizingAvatar}
+                isDisabled={!!selectedItemId && selectedItemId !== '2' || isCustomizingAvatar}
                 onAvatarRightClick={() => {
-                  setEditingBuildingId(null);
+                  onSelectItem?.('2');
                   setIsCustomizingAvatar(true);
                 }}
               />
@@ -389,7 +391,7 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                 item={item} 
                 onRightClick={(id) => {
                   setIsCustomizingAvatar(false);
-                  setEditingBuildingId(id);
+                  onSelectItem?.(id);
                 }} 
               />
             );
@@ -406,7 +408,7 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                 item={item} 
                 onRightClick={(id) => {
                   setIsCustomizingAvatar(false);
-                  setEditingBuildingId(id);
+                  onSelectItem?.(id);
                 }}
               />
             );
@@ -417,12 +419,12 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
         </Canvas>
       </Suspense>
 
-      {(isCustomizingAvatar || editingBuildingId) && (
+      {(isCustomizingAvatar || (selectedItemId && selectedItemId !== '2')) && (
         <div className="absolute bottom-24 right-6 w-80 z-50 animate-in fade-in slide-in-from-right-4">
           <Card className="rounded-3xl shadow-2xl border-2 backdrop-blur-xl bg-card/95 overflow-hidden">
             <CardHeader className="p-4 border-b flex flex-row items-center justify-between">
               <CardTitle className="text-lg font-headline font-bold flex items-center gap-2">
-                {isCustomizingAvatar ? (
+                {isCustomizingAvatar && selectedItemId === '2' ? (
                   <><Settings className="w-5 h-5 text-primary" /> Avatar Settings</>
                 ) : (
                   <><Settings className={`w-5 h-5 ${activeItem?.type === 'robot' ? 'text-secondary' : 'text-primary'}`} /> Edit Settings -{activeItem?.name}-</>
@@ -434,14 +436,14 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                 className="h-8 w-8 rounded-full"
                 onClick={() => {
                   setIsCustomizingAvatar(false);
-                  setEditingBuildingId(null);
+                  onSelectItem?.(null);
                 }}
               >
                 <X className="w-4 h-4" />
               </Button>
             </CardHeader>
             <CardContent className="p-5 space-y-6">
-              {isCustomizingAvatar ? (
+              {isCustomizingAvatar && selectedItemId === '2' ? (
                 <>
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
@@ -486,7 +488,7 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                           value={activeItem?.scale || 1} 
                           onChange={(e) => {
                             const val = parseFloat(e.target.value);
-                            if (!isNaN(val) && editingBuildingId) onUpdateItem(editingBuildingId, { scale: val });
+                            if (!isNaN(val) && selectedItemId) onUpdateItem(selectedItemId, { scale: val });
                           }}
                           className="w-16 h-7 text-xs px-1 text-center font-mono font-bold"
                           step="0.1"
@@ -496,7 +498,7 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                     </div>
                     <Slider 
                       value={[activeItem?.scale ?? 1]} 
-                      onValueChange={(v) => editingBuildingId && onUpdateItem(editingBuildingId, { scale: v[0] })}
+                      onValueChange={(v) => selectedItemId && onUpdateItem(selectedItemId, { scale: v[0] })}
                       min={0.5} max={10} step={0.1}
                     />
                   </div>
@@ -508,7 +510,7 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                           variant="ghost"
                           size="icon"
                           className="h-7 w-7 rounded-lg text-muted-foreground hover:bg-primary/10 hover:text-primary mr-1"
-                          onClick={() => editingBuildingId && onUpdateItem(editingBuildingId, { visible: activeItem?.visible === false ? true : false })}
+                          onClick={() => selectedItemId && onUpdateItem(selectedItemId, { visible: activeItem?.visible === false ? true : false })}
                         >
                           {activeItem?.visible === false ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                         </Button>
@@ -517,7 +519,7 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                           value={activeItem?.intensity || 1} 
                           onChange={(e) => {
                             const val = parseFloat(e.target.value);
-                            if (!isNaN(val) && editingBuildingId) onUpdateItem(editingBuildingId, { intensity: val });
+                            if (!isNaN(val) && selectedItemId) onUpdateItem(selectedItemId, { intensity: val });
                           }}
                           className="w-16 h-7 text-xs px-1 text-center font-mono font-bold"
                           step="0.1"
@@ -527,7 +529,7 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                     </div>
                     <Slider 
                       value={[activeItem?.intensity ?? 1]} 
-                      onValueChange={(v) => editingBuildingId && onUpdateItem(editingBuildingId, { intensity: v[0] })}
+                      onValueChange={(v) => selectedItemId && onUpdateItem(selectedItemId, { intensity: v[0] })}
                       min={0} max={5} step={0.1}
                     />
                   </div>
@@ -561,7 +563,7 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                     </div>
                   </div>
                   <Button 
-                    onClick={() => setEditingBuildingId(null)} 
+                    onClick={() => onSelectItem?.(null)} 
                     className="w-full rounded-xl bg-secondary hover:bg-secondary/90 text-white"
                   >
                     Close Panel

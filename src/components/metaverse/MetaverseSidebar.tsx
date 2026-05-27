@@ -11,7 +11,10 @@ import {
   Map as MapIcon,
   Bot,
   PlusCircle,
-  Plus
+  Plus,
+  Home,
+  Eye,
+  EyeOff
 } from "lucide-react"
 
 import {
@@ -39,13 +42,25 @@ import {
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { ScrollArea } from "@/components/ui/scroll-area"
+import { MapItem } from "@/components/metaverse/Building"
+import { cn } from "@/lib/utils"
 
 interface MetaverseSidebarProps {
   onAddBuilding: (name: string) => void;
   onAddCobot: (name: string) => void;
+  items?: MapItem[];
+  onSelectItem?: (id: string) => void;
+  selectedItemId?: string | null;
 }
 
-export function MetaverseSidebar({ onAddBuilding, onAddCobot }: MetaverseSidebarProps) {
+export function MetaverseSidebar({ 
+  onAddBuilding, 
+  onAddCobot, 
+  items = [], 
+  onSelectItem,
+  selectedItemId 
+}: MetaverseSidebarProps) {
   const [newBuildingName, setNewBuildingName] = React.useState("")
   const [isBuildingDialogOpen, setIsBuildingDialogOpen] = React.useState(false)
   
@@ -68,6 +83,8 @@ export function MetaverseSidebar({ onAddBuilding, onAddCobot }: MetaverseSidebar
     }
   }
 
+  const mapObjects = items.filter(item => item.type !== 'avatar' || item.id === '2');
+
   return (
     <Sidebar collapsible="icon" className="border-r border-border/50">
       <SidebarHeader className="p-4">
@@ -79,18 +96,11 @@ export function MetaverseSidebar({ onAddBuilding, onAddCobot }: MetaverseSidebar
         </div>
       </SidebarHeader>
       
-      <SidebarContent>
+      <SidebarContent className="overflow-hidden flex flex-col">
         <SidebarGroup>
-          <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden">Navigation</SidebarGroupLabel>
+          <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden">Quick Actions</SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
-              <SidebarMenuItem>
-                <SidebarMenuButton isActive tooltip="World Map">
-                  <MapIcon />
-                  <span>World Map</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              
               <SidebarMenuItem>
                 <Dialog open={isBuildingDialogOpen} onOpenChange={setIsBuildingDialogOpen}>
                   <DialogTrigger asChild>
@@ -164,20 +174,45 @@ export function MetaverseSidebar({ onAddBuilding, onAddCobot }: MetaverseSidebar
                   </DialogContent>
                 </Dialog>
               </SidebarMenuItem>
-
-              <SidebarMenuItem>
-                <SidebarMenuButton tooltip="Asset Library">
-                  <Box />
-                  <span>Assets</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
-              <SidebarMenuItem>
-                <SidebarMenuButton tooltip="AI Cobots">
-                  <Bot />
-                  <span>AI Cobots</span>
-                </SidebarMenuButton>
-              </SidebarMenuItem>
             </SidebarMenu>
+          </SidebarGroupContent>
+        </SidebarGroup>
+
+        <SidebarGroup className="flex-1 overflow-hidden flex flex-col">
+          <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden">Map Objects Dashboard</SidebarGroupLabel>
+          <SidebarGroupContent className="flex-1 overflow-hidden">
+            <ScrollArea className="h-full pr-2">
+              <SidebarMenu>
+                {mapObjects.map((item) => (
+                  <SidebarMenuItem key={item.id}>
+                    <SidebarMenuButton 
+                      isActive={selectedItemId === item.id}
+                      onClick={() => onSelectItem?.(item.id)}
+                      tooltip={item.name}
+                      className={cn(
+                        "group/item relative h-10 rounded-xl",
+                        item.visible === false && "opacity-50"
+                      )}
+                    >
+                      {item.type === 'building' ? <Home className="w-4 h-4 text-primary" /> : 
+                       item.type === 'robot' ? <Bot className="w-4 h-4 text-secondary" /> : 
+                       <Users className="w-4 h-4 text-orange-500" />}
+                      <span className="flex-1 truncate font-medium">{item.name}</span>
+                      {item.visible === false ? (
+                        <EyeOff className="w-3 h-3 text-muted-foreground group-data-[collapsible=icon]:hidden" />
+                      ) : (
+                        <div className="w-1.5 h-1.5 rounded-full bg-green-500 group-data-[collapsible=icon]:hidden" />
+                      )}
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+                {mapObjects.length === 0 && (
+                  <div className="p-4 text-xs text-center text-muted-foreground group-data-[collapsible=icon]:hidden">
+                    No objects on map
+                  </div>
+                )}
+              </SidebarMenu>
+            </ScrollArea>
           </SidebarGroupContent>
         </SidebarGroup>
 
