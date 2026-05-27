@@ -16,6 +16,7 @@ export interface MapItem {
   color: string;
   intensity?: number;
   modelUrl?: string | null;
+  visible?: boolean;
 }
 
 function FBXModel({ url, scale }: { url: string, scale: number }) {
@@ -55,6 +56,8 @@ export function Building({
   item: MapItem, 
   onRightClick?: (id: string) => void 
 }) {
+  if (item.visible === false) return null;
+
   const brightness = item.intensity ?? 1;
   const rotation = item.rotation ?? 0;
   const posY = item.y ?? 0;

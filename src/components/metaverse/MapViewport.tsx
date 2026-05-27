@@ -1,10 +1,9 @@
-
 "use client"
 
 import React, { useState, useEffect, Suspense, useRef, useMemo } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, PerspectiveCamera, Environment, ContactShadows, Float, Html } from '@react-three/drei';
-import { Bot, Zap, Settings, Upload, Ruler, Sun, X, RotateCw, MoveUp } from 'lucide-react';
+import { Bot, Zap, Settings, Upload, Ruler, Sun, X, RotateCw, MoveUp, Eye, EyeOff } from 'lucide-react';
 import * as THREE from 'three';
 import { AvatarModel } from './AvatarModel';
 import { Building, type MapItem } from './Building';
@@ -222,6 +221,8 @@ function Player({
 }
 
 function Cobot({ item, onRightClick }: { item: MapItem, onRightClick: (id: string) => void }) {
+  if (item.visible === false) return null;
+
   const rotation = item.rotation ?? 0;
   const posY = item.y ?? 0;
   const scale = item.scale ?? 1;
@@ -392,7 +393,13 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                 }} 
               />
             );
-            if (item.type === 'avatar') return <group key={item.id} position={[item.x, item.y ?? 0, item.z]}><AvatarModel color={item.color} name={item.name} /></group>;
+            if (item.type === 'avatar') return (
+              item.visible !== false && (
+                <group key={item.id} position={[item.x, item.y ?? 0, item.z]}>
+                  <AvatarModel color={item.color} name={item.name} />
+                </group>
+              )
+            );
             if (item.type === 'robot') return (
               <Cobot 
                 key={item.id} 
@@ -497,6 +504,14 @@ export function MapViewport({ items, onUpdateItem }: MapViewportProps) {
                     <div className="flex items-center justify-between">
                       <Label className="flex items-center gap-2 font-bold"><Sun className="w-4 h-4 text-primary" /> Brightness</Label>
                       <div className="flex items-center gap-1">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 rounded-lg text-muted-foreground hover:bg-primary/10 hover:text-primary mr-1"
+                          onClick={() => editingBuildingId && onUpdateItem(editingBuildingId, { visible: activeItem?.visible === false ? true : false })}
+                        >
+                          {activeItem?.visible === false ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                        </Button>
                         <Input 
                           type="number" 
                           value={activeItem?.intensity || 1} 
