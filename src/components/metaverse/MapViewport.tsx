@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState, useEffect, Suspense, useRef, useMemo } from 'react';
@@ -45,9 +44,9 @@ function Player({
   const isMouseDown = useRef(false);
 
   const GRAVITY = 0.008;
-  const STEP_HEIGHT = 0.3; 
+  const STEP_HEIGHT = 0.4; 
 
-  const downRaycaster = useMemo(() => new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0), 0, 10), []);
+  const downRaycaster = useMemo(() => new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0), 0, 50), []);
   const forwardRaycaster = useMemo(() => new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, 0, 1), 0, 1), []);
 
   useEffect(() => {
@@ -120,7 +119,7 @@ function Player({
     let canMove = true;
     if (moving) {
       const horizontalMove = moveDir.clone().normalize();
-      const rayOrigin = groupRef.current.position.clone().add(new THREE.Vector3(0, 0.5, 0));
+      const rayOrigin = groupRef.current.position.clone().add(new THREE.Vector3(0, 0.5 * playerScale, 0));
       forwardRaycaster.set(rayOrigin, horizontalMove);
       forwardRaycaster.far = 0.6 * playerScale;
 
@@ -150,7 +149,8 @@ function Player({
       }
     }
 
-    const downOrigin = groupRef.current.position.clone().add(new THREE.Vector3(0, 5, 0));
+    // High altitude raycast for multi-story buildings
+    const downOrigin = groupRef.current.position.clone().add(new THREE.Vector3(0, 10, 0));
     downRaycaster.set(downOrigin, new THREE.Vector3(0, -1, 0));
     const floorIntersects = downRaycaster.intersectObjects(scene.children, true);
     
@@ -165,6 +165,7 @@ function Player({
 
     let targetFloorY = 0;
     if (validFloors.length > 0) {
+      // Find the highest floor below player + step height
       const potentialFloors = validFloors.filter(f => f.point.y <= groupRef.current!.position.y + STEP_HEIGHT);
       if (potentialFloors.length > 0) {
         targetFloorY = potentialFloors[0].point.y;

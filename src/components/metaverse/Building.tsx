@@ -1,6 +1,6 @@
 "use client"
 
-import React, { Suspense, useMemo } from 'react';
+import React, { Suspense, useMemo, useState } from 'react';
 import { Html, useFBX } from '@react-three/drei';
 import * as THREE from 'three';
 
@@ -8,7 +8,7 @@ export interface MapItem {
   id: string;
   type: 'building' | 'avatar' | 'robot';
   x: number;
-  y?: number; // Added vertical position
+  y?: number;
   z: number;
   scale: number;
   rotation?: number; 
@@ -19,25 +19,51 @@ export interface MapItem {
   visible?: boolean;
 }
 
-function FBXModel({ url, scale }: { url: string, scale: number }) {
+function FBXModel({ url, scale, onLoaded }: { url: string, scale: number, onLoaded: (height: number) => void }) {
   const fbx = useFBX(url);
   
-  const cloned = useMemo(() => {
+  const { cloned, height } = useMemo(() => {
     const s = fbx.clone();
+    let maxHeight = 0;
+
     s.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         child.castShadow = true;
         child.receiveShadow = true;
         
         if ((child as THREE.Mesh).material) {
-          const mat = (child as THREE.Mesh).material as THREE.MeshStandardMaterial;
-          if (mat.map) mat.map.colorSpace = THREE.SRGBColorSpace;
-          mat.needsUpdate = true;
+          const materials = Array.isArray((child as THREE.Mesh).material) 
+            ? (child as THREE.Mesh).material 
+            : [(child as THREE.Mesh).material];
+            
+          materials.forEach((mat: any) => {
+            if (mat instanceof THREE.MeshPhongMaterial || mat instanceof THREE.MeshLambertMaterial) {
+              const newMat = new THREE.MeshStandardMaterial();
+              THREE.MeshStandardMaterial.prototype.copy.call(newMat, mat);
+              (child as THREE.Mesh).material = newMat;
+            }
+            const standardMat = (child as THREE.Mesh).material as THREE.MeshStandardMaterial;
+            if (standardMat.map) standardMat.map.colorSpace = THREE.SRGBColorSpace;
+            standardMat.roughness = 0.7;
+            standardMat.metalness = 0.2;
+            standardMat.needsUpdate = true;
+          });
+        }
+        
+        // Calculate height for label
+        child.geometry.computeBoundingBox();
+        if (child.geometry.boundingBox) {
+          maxHeight = Math.max(maxHeight, child.geometry.boundingBox.max.y);
         }
       }
     });
-    return s;
+    
+    return { cloned: s, height: maxHeight };
   }, [fbx]);
+
+  React.useEffect(() => {
+    onLoaded(height * 0.01 * scale);
+  }, [height, scale, onLoaded]);
 
   const finalScale = 0.01 * scale;
 
@@ -56,6 +82,8 @@ export function Building({
   item: MapItem, 
   onRightClick?: (id: string) => void 
 }) {
+  const [modelHeight, setModelHeight] = useState(item.scale * 1.5);
+
   if (item.visible === false) return null;
 
   const brightness = item.intensity ?? 1;
@@ -81,7 +109,7 @@ export function Building({
               <meshStandardMaterial color={item.color} transparent opacity={0.3} />
             </mesh>
           }>
-            <FBXModel url={item.modelUrl} scale={item.scale} />
+            <FBXModel url={item.modelUrl} scale={item.scale} onLoaded={setModelHeight} />
           </Suspense>
         </group>
       ) : (
@@ -98,8 +126,8 @@ export function Building({
         </group>
       )}
       
-      <Html position={[0, (item.scale * 1.5) + 0.5, 0]} center>
-        <div className="bg-black/80 text-white px-2 py-1 rounded text-[10px] whitespace-nowrap font-bold pointer-events-none select-none border border-white/20 shadow-xl">
+      <Html position={[0, (item.modelUrl ? modelHeight : item.scale * 1.5) + 0.8, 0]} center>
+        <div className="bg-black/80 text-white px-2 py-1 rounded text-[10px] whitespace-nowrap font-bold pointer-events-none select-none border border-white/20 shadow-xl transition-all">
           {item.name}
         </div>
       </Html>
