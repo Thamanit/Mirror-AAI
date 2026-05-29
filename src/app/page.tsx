@@ -14,7 +14,7 @@ export default function LandingPage() {
           <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center text-primary-foreground shadow-lg shadow-primary/20">
             <Globe className="w-6 h-6" />
           </div>
-          <span className="text-2xl font-bold font-headline tracking-tight text-primary">OmniVerse</span>
+          <span className="text-2xl font-bold font-headline tracking-tight text-primary">Mirror AAi</span>
         </Link>
         <nav className="ml-auto hidden md:flex gap-8 items-center text-sm font-medium">
           <Link href="#features" className="hover:text-primary transition-colors">Features</Link>
@@ -95,9 +95,9 @@ export default function LandingPage() {
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
           <div className="flex items-center gap-2">
             <Globe className="w-5 h-5 text-primary" />
-            <span className="font-bold font-headline text-foreground">OmniVerse</span>
+            <span className="font-bold font-headline text-foreground">Mirror AAi</span>
           </div>
-          <p className="text-sm">© 2024 OmniVerse. All rights reserved.</p>
+          <p className="text-sm">© 2024 Mirror AAi. All rights reserved.</p>
           <div className="flex gap-6 text-sm">
             <Link href="#" className="hover:text-primary">Privacy</Link>
             <Link href="#" className="hover:text-primary">Terms</Link>

@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -92,7 +91,7 @@ export function MetaverseSidebar({
           <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center text-primary-foreground shrink-0">
             <Globe className="w-5 h-5" />
           </div>
-          <span className="font-bold font-headline text-lg group-data-[collapsible=icon]:hidden">OmniVerse</span>
+          <span className="font-bold font-headline text-lg group-data-[collapsible=icon]:hidden">Mirror AAi</span>
         </div>
       </SidebarHeader>
       

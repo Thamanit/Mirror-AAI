@@ -2,7 +2,7 @@ import type {Metadata} from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'OmniVerse | Your Open Metaverse',
+  title: 'Mirror AAi | Your Open Metaverse',
   description: 'A culturally diverse digital world that connects people through creativity and connectivity.',
 };
 
