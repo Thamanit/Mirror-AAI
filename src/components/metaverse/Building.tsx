@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { Suspense, useMemo, useState } from 'react';
@@ -31,26 +32,51 @@ function FBXModel({ url, scale, onLoaded }: { url: string, scale: number, onLoad
         child.castShadow = true;
         child.receiveShadow = true;
         
-        if ((child as THREE.Mesh).material) {
-          const materials = Array.isArray((child as THREE.Mesh).material) 
-            ? (child as THREE.Mesh).material 
-            : [(child as THREE.Mesh).material];
+        const mesh = child as THREE.Mesh;
+        if (mesh.material) {
+          const originalMaterials = Array.isArray(mesh.material) 
+            ? mesh.material 
+            : [mesh.material];
             
-          materials.forEach((mat: any) => {
-            if (mat instanceof THREE.MeshPhongMaterial || mat instanceof THREE.MeshLambertMaterial) {
-              const newMat = new THREE.MeshStandardMaterial();
-              THREE.MeshStandardMaterial.prototype.copy.call(newMat, mat);
-              (child as THREE.Mesh).material = newMat;
+          const newMaterials = originalMaterials.map((mat: any) => {
+            // Convert to MeshStandardMaterial to support Environment maps and PBR
+            const newMat = new THREE.MeshStandardMaterial();
+            
+            // Copy properties from original material
+            if (mat.color) newMat.color.copy(mat.color);
+            if (mat.map) {
+              newMat.map = mat.map;
+              newMat.map!.colorSpace = THREE.SRGBColorSpace;
             }
-            const standardMat = (child as THREE.Mesh).material as THREE.MeshStandardMaterial;
-            if (standardMat.map) standardMat.map.colorSpace = THREE.SRGBColorSpace;
-            standardMat.roughness = 0.7;
-            standardMat.metalness = 0.2;
-            standardMat.needsUpdate = true;
+            
+            // Handle Transparency (Critical for glass in the screenshot)
+            newMat.transparent = mat.transparent || mat.opacity < 1;
+            newMat.opacity = mat.opacity !== undefined ? mat.opacity : 1;
+            
+            // Handle Emissive (For those glowing/colorful panels)
+            if (mat.emissive) newMat.emissive.copy(mat.emissive);
+            if (mat.emissiveMap) {
+              newMat.emissiveMap = mat.emissiveMap;
+              newMat.emissiveMap!.colorSpace = THREE.SRGBColorSpace;
+            }
+            if (mat.emissiveIntensity !== undefined) {
+              newMat.emissiveIntensity = mat.emissiveIntensity;
+            } else if (newMat.emissive.getHex() > 0) {
+              newMat.emissiveIntensity = 1.0;
+            }
+
+            // Standard PBR settings for a clean look
+            newMat.roughness = mat.roughness !== undefined ? mat.roughness : 0.6;
+            newMat.metalness = mat.metalness !== undefined ? mat.metalness : 0.1;
+            
+            newMat.needsUpdate = true;
+            return newMat;
           });
+
+          mesh.material = Array.isArray(mesh.material) ? newMaterials : newMaterials[0];
         }
         
-        // Calculate height for label
+        // Calculate height for label based on geometry
         child.geometry.computeBoundingBox();
         if (child.geometry.boundingBox) {
           maxHeight = Math.max(maxHeight, child.geometry.boundingBox.max.y);
@@ -62,6 +88,7 @@ function FBXModel({ url, scale, onLoaded }: { url: string, scale: number, onLoad
   }, [fbx]);
 
   React.useEffect(() => {
+    // Notify parent about the height for correct label placement
     onLoaded(height * 0.01 * scale);
   }, [height, scale, onLoaded]);
 
