@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { useState } from 'react';
@@ -26,6 +25,7 @@ export default function MetaversePage() {
   const { toast } = useToast();
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [items, setItems] = useState<MapItem[]>([
+    { id: 'base-0', type: 'baseplate', x: 0, y: 0, z: 0, scale: 1, name: 'Main Baseplate', color: '#f8f9fa', visible: true, intensity: 1 },
     { id: '1', type: 'building', x: -10, z: -10, scale: 3, name: 'Main HQ', color: '#6d28d9', intensity: 1, visible: true },
     { id: '2', type: 'avatar', x: 0, z: 0, scale: 1, name: 'You (John)', color: '#7c3aed', visible: true },
     { id: '3', type: 'robot', x: 5, z: -5, scale: 1.2, name: 'AI Cobot Helper', color: '#ffffff', intensity: 1, visible: true },
@@ -80,7 +80,7 @@ export default function MetaversePage() {
     setItems(prev => prev.map(item => item.id === id ? { ...item, ...updates } : item));
   };
 
-  const handleSelectItem = (id: string) => {
+  const handleSelectItem = (id: string | null) => {
     setSelectedItemId(id);
   };
 

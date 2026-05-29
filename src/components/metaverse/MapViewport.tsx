@@ -149,7 +149,6 @@ function Player({
       }
     }
 
-    // High altitude raycast for multi-story buildings
     const downOrigin = groupRef.current.position.clone().add(new THREE.Vector3(0, 10, 0));
     downRaycaster.set(downOrigin, new THREE.Vector3(0, -1, 0));
     const floorIntersects = downRaycaster.intersectObjects(scene.children, true);
@@ -165,7 +164,6 @@ function Player({
 
     let targetFloorY = 0;
     if (validFloors.length > 0) {
-      // Find the highest floor below player + step height
       const potentialFloors = validFloors.filter(f => f.point.y <= groupRef.current!.position.y + STEP_HEIGHT);
       if (potentialFloors.length > 0) {
         targetFloorY = potentialFloors[0].point.y;
@@ -364,13 +362,28 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
           <directionalLight position={[10, 20, 10]} intensity={1.2} castShadow shadow-mapSize={[1024, 1024]} />
           <Environment preset="city" />
 
-          <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.01, 0]} receiveShadow>
-            <planeGeometry args={[300, 300]} />
-            <meshStandardMaterial color="#f8f9fa" />
-          </mesh>
-          <gridHelper args={[300, 150, "#d1d5db", "#f3f4f6"]} position={[0, 0, 0]} />
-
           {items.map((item) => {
+            if (item.type === 'baseplate') {
+              if (item.visible === false) return null;
+              const baseSize = 300 * item.scale;
+              return (
+                <group 
+                  key={item.id} 
+                  onContextMenu={(e) => {
+                    e.stopPropagation();
+                    // @ts-ignore
+                    e.nativeEvent.preventDefault();
+                    onSelectItem?.(item.id);
+                  }}
+                >
+                  <mesh rotation={[-Math.PI / 2, 0, 0]} position={[item.x, item.y ?? -0.01, item.z]} receiveShadow>
+                    <planeGeometry args={[baseSize, baseSize]} />
+                    <meshStandardMaterial color={item.color} />
+                  </mesh>
+                  <gridHelper args={[baseSize, baseSize/2, "#d1d5db", "#f3f4f6"]} position={[item.x, item.y ?? 0, item.z]} />
+                </group>
+              );
+            }
             if (item.id === '2') return (
               <Player 
                 key={item.id} 
@@ -420,7 +433,7 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
         </Canvas>
       </Suspense>
 
-      {(isCustomizingAvatar || (selectedItemId && selectedItemId !== '2')) && (
+      {(isCustomizingAvatar || (selectedItemId && (selectedItemId !== '2'))) && (
         <div className="absolute bottom-24 right-6 w-80 z-50 animate-in fade-in slide-in-from-right-4">
           <Card className="rounded-3xl shadow-2xl border-2 backdrop-blur-xl bg-card/95 overflow-hidden">
             <CardHeader className="p-4 border-b flex flex-row items-center justify-between">
@@ -505,7 +518,7 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
                   </div>
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
-                      <Label className="flex items-center gap-2 font-bold"><Sun className="w-4 h-4 text-primary" /> Brightness</Label>
+                      <Label className="flex items-center gap-2 font-bold"><Sun className="w-4 h-4 text-primary" /> Brightness / Visibility</Label>
                       <div className="flex items-center gap-1">
                         <Button
                           variant="ghost"

@@ -1,4 +1,3 @@
-
 "use client"
 
 import React, { Suspense, useMemo, useState } from 'react';
@@ -7,7 +6,7 @@ import * as THREE from 'three';
 
 export interface MapItem {
   id: string;
-  type: 'building' | 'avatar' | 'robot';
+  type: 'building' | 'avatar' | 'robot' | 'baseplate';
   x: number;
   y?: number;
   z: number;
@@ -39,21 +38,14 @@ function FBXModel({ url, scale, onLoaded }: { url: string, scale: number, onLoad
             : [mesh.material];
             
           const newMaterials = originalMaterials.map((mat: any) => {
-            // Convert to MeshStandardMaterial to support Environment maps and PBR
             const newMat = new THREE.MeshStandardMaterial();
-            
-            // Copy properties from original material
             if (mat.color) newMat.color.copy(mat.color);
             if (mat.map) {
               newMat.map = mat.map;
               newMat.map!.colorSpace = THREE.SRGBColorSpace;
             }
-            
-            // Handle Transparency (Critical for glass in the screenshot)
             newMat.transparent = mat.transparent || mat.opacity < 1;
             newMat.opacity = mat.opacity !== undefined ? mat.opacity : 1;
-            
-            // Handle Emissive (For those glowing/colorful panels)
             if (mat.emissive) newMat.emissive.copy(mat.emissive);
             if (mat.emissiveMap) {
               newMat.emissiveMap = mat.emissiveMap;
@@ -64,31 +56,23 @@ function FBXModel({ url, scale, onLoaded }: { url: string, scale: number, onLoad
             } else if (newMat.emissive.getHex() > 0) {
               newMat.emissiveIntensity = 1.0;
             }
-
-            // Standard PBR settings for a clean look
             newMat.roughness = mat.roughness !== undefined ? mat.roughness : 0.6;
             newMat.metalness = mat.metalness !== undefined ? mat.metalness : 0.1;
-            
             newMat.needsUpdate = true;
             return newMat;
           });
-
           mesh.material = Array.isArray(mesh.material) ? newMaterials : newMaterials[0];
         }
-        
-        // Calculate height for label based on geometry
         child.geometry.computeBoundingBox();
         if (child.geometry.boundingBox) {
           maxHeight = Math.max(maxHeight, child.geometry.boundingBox.max.y);
         }
       }
     });
-    
     return { cloned: s, height: maxHeight };
   }, [fbx]);
 
   React.useEffect(() => {
-    // Notify parent about the height for correct label placement
     onLoaded(height * 0.01 * scale);
   }, [height, scale, onLoaded]);
 

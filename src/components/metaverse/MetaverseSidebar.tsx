@@ -13,7 +13,8 @@ import {
   Plus,
   Home,
   Eye,
-  EyeOff
+  EyeOff,
+  Square
 } from "lucide-react"
 
 import {
@@ -195,6 +196,7 @@ export function MetaverseSidebar({
                     >
                       {item.type === 'building' ? <Home className="w-4 h-4 text-primary" /> : 
                        item.type === 'robot' ? <Bot className="w-4 h-4 text-secondary" /> : 
+                       item.type === 'baseplate' ? <Square className="w-4 h-4 text-muted-foreground" /> :
                        <Users className="w-4 h-4 text-orange-500" />}
                       <span className="flex-1 truncate font-medium">{item.name}</span>
                       {item.visible === false ? (
