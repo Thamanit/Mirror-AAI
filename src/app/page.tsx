@@ -34,7 +34,7 @@ export default function LandingPage() {
               An Open <span className="text-primary italic">Metaverse</span> for Everyone.
             </h1>
             <p className="text-xl text-muted-foreground leading-relaxed max-w-lg">
-              Inspiring and building a culturally diverse digital world that connects people. Upload your assets, meet friends, and explore boundless creativity.
+              Mirror AAi transforms buildings into intelligent living spaces where Humans, AI, XR and Digital Twins interact seamlessly in real time.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 pt-4">
               <Link href="/metaverse">
