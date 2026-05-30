@@ -52,7 +52,6 @@ function Player({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't move player if we are typing or if an item (other than player) is being edited
       if (isDisabled) return;
       keys.current[e.key.toLowerCase()] = true;
       if (e.key === 'Escape' && viewMode === 'first') setViewMode('third');
@@ -261,7 +260,65 @@ function Cobot({ item, onRightClick }: { item: MapItem, onRightClick: (id: strin
   );
 }
 
-function AIAgent({ item, onRightClick }: { item: MapItem, onRightClick: (id: string) => void }) {
+function AIAgent({ 
+  item, 
+  onRightClick, 
+  isSelected, 
+  onUpdateItem 
+}: { 
+  item: MapItem, 
+  onRightClick: (id: string) => void,
+  isSelected: boolean,
+  onUpdateItem: (id: string, updates: Partial<MapItem>) => void
+}) {
+  const [isMoving, setIsMoving] = useState(false);
+  const keys = useRef<{ [key: string]: boolean }>({});
+  
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (isSelected) keys.current[e.key] = true;
+    };
+    const handleKeyUp = (e: KeyboardEvent) => {
+      if (isSelected) keys.current[e.key] = false;
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    window.addEventListener('keyup', handleKeyUp);
+    return () => {
+      window.removeEventListener('keydown', handleKeyDown);
+      window.removeEventListener('keyup', handleKeyUp);
+    };
+  }, [isSelected]);
+
+  useFrame((state, delta) => {
+    if (!isSelected || item.visible === false) {
+      setIsMoving(false);
+      return;
+    }
+
+    const step = 8 * delta;
+    let dx = 0;
+    let dz = 0;
+    let dy = 0;
+    let changed = false;
+
+    if (keys.current['8']) { dz -= step; changed = true; }
+    if (keys.current['5']) { dz += step; changed = true; }
+    if (keys.current['4']) { dx -= step; changed = true; }
+    if (keys.current['6']) { dx += step; changed = true; }
+    if (keys.current['9']) { dy += step; changed = true; }
+    if (keys.current['7']) { dy -= step; changed = true; }
+
+    setIsMoving(dx !== 0 || dz !== 0);
+
+    if (changed) {
+      onUpdateItem(item.id, { 
+        x: item.x + dx, 
+        y: (item.y ?? 0) + dy, 
+        z: item.z + dz 
+      });
+    }
+  });
+
   if (item.visible === false) return null;
 
   const rotation = item.rotation ?? 0;
@@ -285,6 +342,7 @@ function AIAgent({ item, onRightClick }: { item: MapItem, onRightClick: (id: str
         name={item.name} 
         visible={true} 
         modelUrl={item.modelUrl} 
+        isMoving={isMoving}
       />
       <Html position={[0, 2.5, 0]} center>
         <div className="bg-orange-50 border-2 border-orange-200 text-orange-700 px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 shadow-sm pointer-events-none select-none">
@@ -319,10 +377,8 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
     setMounted(true);
   }, []);
 
-  // Keyboard controls for editing selected items
+  // Keyboard controls for editing selected items (WASD for buildings/props)
   useEffect(() => {
-    // Only handle if an item is selected and it's NOT the local player (id '2')
-    // except for rotation/scale which might be useful even for player via panel.
     if (!selectedItemId || selectedItemId === '2') return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -332,32 +388,22 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
       const currentItem = items.find(i => i.id === selectedItemId);
       if (!currentItem) return;
 
+      // Skip 8456 for generic updates if it's an AI Agent (handled in AIAgent)
+      if (currentItem.type === 'ai_agent' && ['8','4','5','6','9','7'].includes(key)) return;
+
       let newX = currentItem.x;
       let newZ = currentItem.z;
       let newY = currentItem.y ?? 0;
       let newRot = currentItem.rotation || 0;
       let changed = false;
 
-      // SPECIFIC AI AGENT MOVEMENT (8456, 97)
-      if (currentItem.type === 'ai_agent') {
-        if (key === '8') { newZ -= step; changed = true; }
-        if (key === '5') { newZ += step; changed = true; }
-        if (key === '4') { newX -= step; changed = true; }
-        if (key === '6') { newX += step; changed = true; }
-        if (key === '9') { newY += step; changed = true; }
-        if (key === '7') { newY -= step; changed = true; }
-      } 
-      // GENERIC OBJECT CONTROLS (WASD, EQ, +/-)
-      else {
-        if (key === 'w') { newZ -= step; changed = true; }
-        if (key === 's') { newZ += step; changed = true; }
-        if (key === 'a') { newX -= step; changed = true; }
-        if (key === 'd') { newX += step; changed = true; }
-        if (key === 'e') { newY += step; changed = true; }
-        if (key === 'q') { newY -= step; changed = true; }
-      }
+      if (key === 'w') { newZ -= step; changed = true; }
+      if (key === 's') { newZ += step; changed = true; }
+      if (key === 'a') { newX -= step; changed = true; }
+      if (key === 'd') { newX += step; changed = true; }
+      if (key === 'e') { newY += step; changed = true; }
+      if (key === 'q') { newY -= step; changed = true; }
 
-      // Rotation (shared)
       if (key === '+' || key === '=') { newRot += rotStep; changed = true; }
       if (key === '-') { newRot -= rotStep; changed = true; }
 
@@ -483,6 +529,8 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
               <AIAgent 
                 key={item.id} 
                 item={item} 
+                isSelected={selectedItemId === item.id}
+                onUpdateItem={onUpdateItem}
                 onRightClick={(id) => {
                   setIsCustomizingAvatar(false);
                   onSelectItem?.(id);
