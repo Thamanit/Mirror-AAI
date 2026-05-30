@@ -1,4 +1,3 @@
-
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { 
@@ -263,7 +262,7 @@ export default function LandingPage() {
           <p className="text-sm">© 2026 Mirror AAi. By Pyramid CM All rights reserved.</p>
           <div className="flex gap-6 text-sm">
             <Link href="#" className="hover:text-primary">Privacy</Link>
-            <Link href="#" className="hover:text-primary">Terms</Link>
+            <Link href="#" className="hover:text-primary">Theme</Link>
           </div>
         </div>
       </footer>
