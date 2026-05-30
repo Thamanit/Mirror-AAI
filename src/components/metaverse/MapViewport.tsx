@@ -52,6 +52,7 @@ function Player({
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      // Don't move player if we are typing or if an item (other than player) is being edited
       if (isDisabled) return;
       keys.current[e.key.toLowerCase()] = true;
       if (e.key === 'Escape' && viewMode === 'first') setViewMode('third');
@@ -318,7 +319,10 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
     setMounted(true);
   }, []);
 
+  // Keyboard controls for editing selected items
   useEffect(() => {
+    // Only handle if an item is selected and it's NOT the local player (id '2')
+    // except for rotation/scale which might be useful even for player via panel.
     if (!selectedItemId || selectedItemId === '2') return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -328,32 +332,36 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
       const currentItem = items.find(i => i.id === selectedItemId);
       if (!currentItem) return;
 
-      if (['w', 'a', 's', 'd', '+', '=', '-', 'e', 'q', '8', '4', '5', '6', '9', '7'].includes(key)) {
-        let newX = currentItem.x;
-        let newZ = currentItem.z;
-        let newY = currentItem.y ?? 0;
-        let newRot = currentItem.rotation || 0;
+      let newX = currentItem.x;
+      let newZ = currentItem.z;
+      let newY = currentItem.y ?? 0;
+      let newRot = currentItem.rotation || 0;
+      let changed = false;
 
-        // Default WASD
-        if (key === 'w') newZ -= step;
-        if (key === 's') newZ += step;
-        if (key === 'a') newX -= step;
-        if (key === 'd') newX += step;
-        
-        // AI Agent Robot Controls (8, 4, 5, 6, 9, 7)
-        if (key === '8') newZ -= step;
-        if (key === '5') newZ += step;
-        if (key === '4') newX -= step;
-        if (key === '6') newX += step;
-        if (key === '9') newY += step;
-        if (key === '7') newY -= step;
-        
-        if (key === 'e') newY += step;
-        if (key === 'q') newY -= step;
-        
-        if (key === '+' || key === '=') newRot += rotStep;
-        if (key === '-') newRot -= rotStep;
+      // SPECIFIC AI AGENT MOVEMENT (8456, 97)
+      if (currentItem.type === 'ai_agent') {
+        if (key === '8') { newZ -= step; changed = true; }
+        if (key === '5') { newZ += step; changed = true; }
+        if (key === '4') { newX -= step; changed = true; }
+        if (key === '6') { newX += step; changed = true; }
+        if (key === '9') { newY += step; changed = true; }
+        if (key === '7') { newY -= step; changed = true; }
+      } 
+      // GENERIC OBJECT CONTROLS (WASD, EQ, +/-)
+      else {
+        if (key === 'w') { newZ -= step; changed = true; }
+        if (key === 's') { newZ += step; changed = true; }
+        if (key === 'a') { newX -= step; changed = true; }
+        if (key === 'd') { newX += step; changed = true; }
+        if (key === 'e') { newY += step; changed = true; }
+        if (key === 'q') { newY -= step; changed = true; }
+      }
 
+      // Rotation (shared)
+      if (key === '+' || key === '=') { newRot += rotStep; changed = true; }
+      if (key === '-') { newRot -= rotStep; changed = true; }
+
+      if (changed) {
         onUpdateItem(selectedItemId, { x: newX, y: newY, z: newZ, rotation: newRot });
       }
     };
@@ -680,19 +688,42 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
         <div className="bg-card/90 backdrop-blur-md border-2 rounded-2xl p-4 shadow-2xl flex flex-col gap-2 pointer-events-auto">
           <div className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest border-b-2 border-primary/10 pb-1 mb-1">Navigation</div>
           <div className="grid grid-cols-2 gap-x-6 gap-y-2">
-            <div className="flex items-center gap-2 text-[11px] font-medium">
-              <div className="flex gap-1">
-                <kbd className="bg-muted px-1.5 py-0.5 rounded border-2 shadow-sm text-[10px] min-w-[20px] text-center">W</kbd>
-                <kbd className="bg-muted px-1.5 py-0.5 rounded border-2 shadow-sm text-[10px] min-w-[20px] text-center">A</kbd>
-                <kbd className="bg-muted px-1.5 py-0.5 rounded border-2 shadow-sm text-[10px] min-w-[20px] text-center">S</kbd>
-                <kbd className="bg-muted px-1.5 py-0.5 rounded border-2 shadow-sm text-[10px] min-w-[20px] text-center">D</kbd>
-              </div>
-              <span className="text-muted-foreground">Move</span>
-            </div>
-            <div className="flex items-center gap-2 text-[11px] font-medium">
-              <kbd className="bg-muted px-4 py-0.5 rounded border-2 shadow-sm text-[10px] text-center">Space</kbd>
-              <span className="text-muted-foreground">Jump</span>
-            </div>
+            {activeItem?.type === 'ai_agent' ? (
+              <>
+                <div className="flex items-center gap-2 text-[11px] font-medium">
+                  <div className="flex gap-1">
+                    <kbd className="bg-muted px-1.5 py-0.5 rounded border-2 shadow-sm text-[10px] min-w-[20px] text-center">8</kbd>
+                    <kbd className="bg-muted px-1.5 py-0.5 rounded border-2 shadow-sm text-[10px] min-w-[20px] text-center">4</kbd>
+                    <kbd className="bg-muted px-1.5 py-0.5 rounded border-2 shadow-sm text-[10px] min-w-[20px] text-center">5</kbd>
+                    <kbd className="bg-muted px-1.5 py-0.5 rounded border-2 shadow-sm text-[10px] min-w-[20px] text-center">6</kbd>
+                  </div>
+                  <span className="text-orange-600 font-bold">AI Move</span>
+                </div>
+                <div className="flex items-center gap-2 text-[11px] font-medium">
+                  <div className="flex gap-1">
+                    <kbd className="bg-muted px-1.5 py-0.5 rounded border-2 shadow-sm text-[10px] min-w-[20px] text-center">9</kbd>
+                    <kbd className="bg-muted px-1.5 py-0.5 rounded border-2 shadow-sm text-[10px] min-w-[20px] text-center">7</kbd>
+                  </div>
+                  <span className="text-orange-600 font-bold">AI Up/Down</span>
+                </div>
+              </>
+            ) : (
+              <>
+                <div className="flex items-center gap-2 text-[11px] font-medium">
+                  <div className="flex gap-1">
+                    <kbd className="bg-muted px-1.5 py-0.5 rounded border-2 shadow-sm text-[10px] min-w-[20px] text-center">W</kbd>
+                    <kbd className="bg-muted px-1.5 py-0.5 rounded border-2 shadow-sm text-[10px] min-w-[20px] text-center">A</kbd>
+                    <kbd className="bg-muted px-1.5 py-0.5 rounded border-2 shadow-sm text-[10px] min-w-[20px] text-center">S</kbd>
+                    <kbd className="bg-muted px-1.5 py-0.5 rounded border-2 shadow-sm text-[10px] min-w-[20px] text-center">D</kbd>
+                  </div>
+                  <span className="text-muted-foreground">Move</span>
+                </div>
+                <div className="flex items-center gap-2 text-[11px] font-medium">
+                  <kbd className="bg-muted px-4 py-0.5 rounded border-2 shadow-sm text-[10px] text-center">Space</kbd>
+                  <span className="text-muted-foreground">Jump</span>
+                </div>
+              </>
+            )}
             <div className="flex items-center gap-2 text-[11px] font-medium">
               <span className="text-secondary font-bold">Right Click</span>
               <span className="text-muted-foreground">Edit Item</span>
