@@ -44,37 +44,43 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-1">
-        {/* Hero Section */}
-        <section className="py-20 px-6 lg:px-12 grid lg:grid-cols-2 gap-12 items-center max-w-7xl mx-auto">
-          <div className="space-y-8">
-            <h1 className="text-6xl lg:text-7xl font-bold font-headline leading-tight tracking-tight">
-              Spatial Digital <span className="text-primary italic">Twin</span> Platform
-            </h1>
-            <p className="text-xl text-muted-foreground leading-relaxed max-w-lg">
-              Mirror AAi transforms buildings into intelligent living spaces where Humans, AI, XR and Digital Twins interact seamlessly in real time.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 pt-4">
-              <Link href="/metaverse">
-                <Button size="lg" className="bg-primary text-primary-foreground h-14 px-8 text-lg rounded-full">
-                  + Create for Free
-                </Button>
-              </Link>
-              <Button size="lg" variant="outline" className="h-14 px-8 text-lg rounded-full border-primary text-primary hover:bg-primary/5">
-                Watch Demo
-              </Button>
-            </div>
-          </div>
-          <div className="relative aspect-[4/3] rounded-3xl overflow-hidden shadow-2xl ring-1 ring-white/10">
+        {/* Hero Section with Background Image */}
+        <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden">
+          {/* Background Image Container */}
+          <div className="absolute inset-0 z-0">
             {heroImage && (
               <Image
                 src={heroImage.imageUrl}
                 alt={heroImage.description}
                 fill
+                priority
                 className="object-cover"
                 data-ai-hint={heroImage.imageHint}
               />
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-primary/20 to-transparent" />
+            {/* Dark Overlay for Readability */}
+            <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80" />
+            <div className="absolute inset-0 bg-black/40" />
+          </div>
+
+          {/* Centered Content */}
+          <div className="relative z-10 max-w-4xl mx-auto px-6 text-center space-y-8 animate-in fade-in zoom-in duration-700">
+            <h1 className="text-6xl lg:text-8xl font-bold font-headline leading-tight tracking-tight drop-shadow-2xl">
+              Spatial Digital <span className="text-primary italic">Twin</span> Platform
+            </h1>
+            <p className="text-xl md:text-2xl text-white/90 leading-relaxed max-w-2xl mx-auto drop-shadow-lg">
+              Mirror AAi transforms buildings into intelligent living spaces where Humans, AI, XR and Digital Twins interact seamlessly in real time.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-6 justify-center pt-8">
+              <Link href="/metaverse">
+                <Button size="lg" className="bg-primary text-primary-foreground h-16 px-10 text-xl rounded-full shadow-2xl shadow-primary/40 hover:scale-105 transition-transform">
+                  + Create for Free
+                </Button>
+              </Link>
+              <Button size="lg" variant="outline" className="h-16 px-10 text-xl rounded-full border-white/30 text-white backdrop-blur-md hover:bg-white/10 hover:border-white transition-all">
+                Watch Demo
+              </Button>
+            </div>
           </div>
         </section>
 
