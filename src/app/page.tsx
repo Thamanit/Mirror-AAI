@@ -260,7 +260,7 @@ export default function LandingPage() {
             <Globe className="w-5 h-5 text-primary" />
             <span className="font-bold font-headline text-white">Mirror AAi</span>
           </div>
-          <p className="text-sm">© 2024 Mirror AAi. All rights reserved.</p>
+          <p className="text-sm">© 2026 Mirror AAi. By Pyramid CM All rights reserved.</p>
           <div className="flex gap-6 text-sm">
             <Link href="#" className="hover:text-primary">Privacy</Link>
             <Link href="#" className="hover:text-primary">Terms</Link>
