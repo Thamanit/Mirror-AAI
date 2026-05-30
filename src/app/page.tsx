@@ -1,7 +1,23 @@
 
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Globe, Users, Zap, Box, Heart, Eye, Monitor, Smartphone, Glasses } from 'lucide-react';
+import { 
+  Globe, 
+  Users, 
+  Zap, 
+  Box, 
+  Heart, 
+  Eye, 
+  Monitor, 
+  Smartphone, 
+  Glasses,
+  Bot,
+  Cpu,
+  Layers,
+  Activity,
+  Home,
+  Sparkles
+} from 'lucide-react';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 
@@ -202,6 +218,36 @@ export default function LandingPage() {
                 icon={<Zap className="w-8 h-8 text-secondary" />}
                 title="AI Companions"
                 description="Bring your robot models to life with generative AI. Customize their personalities and engage in meaningful chat."
+              />
+              <FeatureCard 
+                icon={<Layers className="w-8 h-8 text-primary" />}
+                title="Spatial Digital Twin"
+                description="Create a living digital replica of homes, hospitals, buildings and future smart cities."
+              />
+              <FeatureCard 
+                icon={<Bot className="w-8 h-8 text-secondary" />}
+                title="AI Avatar"
+                description="AI companion for healthcare, elderly care, learning and future collaboration."
+              />
+              <FeatureCard 
+                icon={<Monitor className="w-8 h-8 text-primary" />}
+                title="Hybrid XR Interface"
+                description="Combine floating interfaces with real-world architectural surfaces for safer interaction."
+              />
+              <FeatureCard 
+                icon={<Activity className="w-8 h-8 text-secondary" />}
+                title="Smart Healthcare"
+                description="Support telemedicine, remote monitoring and virtual healthcare services."
+              />
+              <FeatureCard 
+                icon={<Cpu className="w-8 h-8 text-primary" />}
+                title="Bosch Sensor Ecosystem"
+                description="BMI560, BMM350, BHI360 and BME690 enable precise spatial awareness."
+              />
+              <FeatureCard 
+                icon={<Home className="w-8 h-8 text-secondary" />}
+                title="Future Living Space"
+                description="Shared digital spaces connecting families, elderly people and AI assistants."
               />
             </div>
           </div>
