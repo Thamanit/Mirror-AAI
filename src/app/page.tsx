@@ -155,7 +155,7 @@ export default function LandingPage() {
                   <Glasses className="w-12 h-12 text-white group-hover:text-primary transition-colors" />
                 </div>
                 <div className="text-center space-y-2 w-full">
-                  <h4 className="text-xl font-bold font-headline text-white">VR</h4>
+                  <h4 className="text-xl font-bold font-headline text-white">XR / VR</h4>
                   <p className="text-muted-foreground text-sm leading-relaxed max-w-[250px] mx-auto">
                     Deep immersion and meaningful personal connections through Mirror AAi worlds.
                   </p>
