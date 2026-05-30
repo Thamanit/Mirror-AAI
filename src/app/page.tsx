@@ -1,15 +1,28 @@
+
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
-import { Globe, Users, Zap, Box } from 'lucide-react';
+import { Globe, Users, Zap, Box, Heart, Eye } from 'lucide-react';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
 
 export default function LandingPage() {
   const heroImage = PlaceHolderImages.find(img => img.id === 'hero-metaverse');
+  const exploreImages = PlaceHolderImages.filter(img => img.id.startsWith('explore-'));
+
+  const exploreData = [
+    { id: 'explore-1', title: 'THE VERSE', views: '8K', loves: '237' },
+    { id: 'explore-2', title: 'KASAMA', views: '130.9K', loves: '1.3K' },
+    { id: 'explore-3', title: 'SUPERBIKE RACING', views: '360.8K', loves: '1.2K' },
+    { id: 'explore-4', title: 'WALMART UNLIMITED', views: '572.8K', loves: '467' },
+    { id: 'explore-5', title: 'PIRELLI METAWORLD', views: '2K', loves: '31' },
+    { id: 'explore-6', title: 'NEON GHOST', views: '254K', loves: '2.9K' },
+    { id: 'explore-7', title: 'ABSOLUT LAND', views: '36K', loves: '611' },
+    { id: 'explore-8', title: 'KAI CARD MASTER', views: '5K', loves: '148' },
+  ];
 
   return (
-    <div className="flex flex-col min-h-screen">
-      <header className="px-6 lg:px-12 h-20 flex items-center border-b sticky top-0 bg-background/80 backdrop-blur-md z-50">
+    <div className="flex flex-col min-h-screen bg-black text-white">
+      <header className="px-6 lg:px-12 h-20 flex items-center border-b border-white/10 sticky top-0 bg-black/80 backdrop-blur-md z-50">
         <Link href="/" className="flex items-center gap-2">
           <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center text-primary-foreground shadow-lg shadow-primary/20">
             <Globe className="w-6 h-6" />
@@ -17,7 +30,7 @@ export default function LandingPage() {
           <span className="text-2xl font-bold font-headline tracking-tight text-primary">Mirror AAi</span>
         </Link>
         <nav className="ml-auto hidden md:flex gap-8 items-center text-sm font-medium">
-          <Link href="#features" className="hover:text-primary transition-colors"> Log In</Link>
+          <Link href="#" className="hover:text-primary transition-colors">Log In</Link>
           <Link href="#about" className="hover:text-primary transition-colors">Technology</Link>
           <Link href="/metaverse">
             <Button variant="default" className="bg-primary hover:bg-primary/90 rounded-full px-6">
@@ -28,6 +41,7 @@ export default function LandingPage() {
       </header>
 
       <main className="flex-1">
+        {/* Hero Section */}
         <section className="py-20 px-6 lg:px-12 grid lg:grid-cols-2 gap-12 items-center max-w-7xl mx-auto">
           <div className="space-y-8">
             <h1 className="text-6xl lg:text-7xl font-bold font-headline leading-tight tracking-tight">
@@ -47,7 +61,7 @@ export default function LandingPage() {
               </Button>
             </div>
           </div>
-          <div className="relative aspect-[4/3] rounded-3xl overflow-hidden shadow-2xl ring-1 ring-border">
+          <div className="relative aspect-[4/3] rounded-3xl overflow-hidden shadow-2xl ring-1 ring-white/10">
             {heroImage && (
               <Image
                 src={heroImage.imageUrl}
@@ -61,7 +75,48 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <section id="features" className="py-24 bg-card/50 px-6 lg:px-12 border-y">
+        {/* Explore Section */}
+        <section className="py-24 bg-neutral-900/50 px-6 lg:px-12 border-y border-white/10">
+          <div className="max-w-7xl mx-auto space-y-12">
+            <div className="text-center space-y-4 max-w-3xl mx-auto">
+              <h3 className="text-primary font-bold tracking-[0.2em] uppercase text-sm">Explore</h3>
+              <h2 className="text-4xl md:text-5xl font-bold font-headline">Explore Limitless Experiences Today</h2>
+              <p className="text-muted-foreground text-lg leading-relaxed">
+                Dive into millions of virtual worlds, connect with others, and explore creations from the Spatial community and the brands you love.
+              </p>
+            </div>
+            
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {exploreData.map((world) => {
+                const img = exploreImages.find(i => i.id === world.id);
+                return (
+                  <div key={world.id} className="group relative aspect-[16/10] rounded-2xl overflow-hidden cursor-pointer bg-neutral-800 border border-white/5 hover:scale-[1.02] transition-all duration-300">
+                    {img && (
+                      <Image 
+                        src={img.imageUrl} 
+                        alt={world.title} 
+                        fill 
+                        className="object-cover transition-transform duration-500 group-hover:scale-110"
+                        data-ai-hint={img.imageHint}
+                      />
+                    )}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                    <div className="absolute bottom-0 left-0 right-0 p-4 space-y-1">
+                      <h4 className="font-bold text-sm tracking-wide truncate">{world.title}</h4>
+                      <div className="flex items-center gap-3 text-[10px] text-white/70 font-medium">
+                        <span className="flex items-center gap-1"><Eye className="w-3 h-3" /> {world.views} views</span>
+                        <span className="flex items-center gap-1"><Heart className="w-3 h-3" /> {world.loves} loves</span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </section>
+
+        {/* Features Section */}
+        <section id="features" className="py-24 px-6 lg:px-12">
           <div className="max-w-7xl mx-auto space-y-12">
             <div className="text-center space-y-4 max-w-2xl mx-auto">
               <h2 className="text-4xl font-bold font-headline">Infinite Possibilities</h2>
@@ -91,11 +146,11 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t py-12 px-6 lg:px-12 text-center text-muted-foreground">
+      <footer className="border-t border-white/10 py-12 px-6 lg:px-12 text-muted-foreground bg-black">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
           <div className="flex items-center gap-2">
             <Globe className="w-5 h-5 text-primary" />
-            <span className="font-bold font-headline text-foreground">Mirror AAi</span>
+            <span className="font-bold font-headline text-white">Mirror AAi</span>
           </div>
           <p className="text-sm">© 2024 Mirror AAi. All rights reserved.</p>
           <div className="flex gap-6 text-sm">
@@ -110,9 +165,9 @@ export default function LandingPage() {
 
 function FeatureCard({ icon, title, description }: { icon: React.ReactNode, title: string, description: string }) {
   return (
-    <div className="bg-background p-8 rounded-3xl border shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all">
+    <div className="bg-neutral-900 p-8 rounded-3xl border border-white/10 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all">
       <div className="mb-6">{icon}</div>
-      <h3 className="text-xl font-bold mb-3 font-headline">{title}</h3>
+      <h3 className="text-xl font-bold mb-3 font-headline text-white">{title}</h3>
       <p className="text-muted-foreground leading-relaxed">{description}</p>
     </div>
   );

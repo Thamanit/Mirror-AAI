@@ -11,6 +11,54 @@
       "description": "Diverse digital character avatars",
       "imageUrl": "https://picsum.photos/seed/avatar1/400/400",
       "imageHint": "digital character"
+    },
+    {
+      "id": "explore-1",
+      "description": "The Verse Virtual World",
+      "imageUrl": "https://picsum.photos/seed/v1/600/400",
+      "imageHint": "cyberpunk interior"
+    },
+    {
+      "id": "explore-2",
+      "description": "Kasama Virtual World",
+      "imageUrl": "https://picsum.photos/seed/v2/600/400",
+      "imageHint": "fantasy forest"
+    },
+    {
+      "id": "explore-3",
+      "description": "Superbike Racing",
+      "imageUrl": "https://picsum.photos/seed/v3/600/400",
+      "imageHint": "racing track"
+    },
+    {
+      "id": "explore-4",
+      "description": "Walmart Unlimited",
+      "imageUrl": "https://picsum.photos/seed/v4/600/400",
+      "imageHint": "shopping mall"
+    },
+    {
+      "id": "explore-5",
+      "description": "Pirelli Metaworld",
+      "imageUrl": "https://picsum.photos/seed/v5/600/400",
+      "imageHint": "automotive showroom"
+    },
+    {
+      "id": "explore-6",
+      "description": "Neon Ghost",
+      "imageUrl": "https://picsum.photos/seed/v6/600/400",
+      "imageHint": "neon city"
+    },
+    {
+      "id": "explore-7",
+      "description": "Absolut Land",
+      "imageUrl": "https://picsum.photos/seed/v7/600/400",
+      "imageHint": "abstract landscape"
+    },
+    {
+      "id": "explore-8",
+      "description": "Kai Card Master",
+      "imageUrl": "https://picsum.photos/seed/v8/600/400",
+      "imageHint": "card game"
     }
   ]
 }
