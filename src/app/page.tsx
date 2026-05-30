@@ -8,9 +8,6 @@ import { PlaceHolderImages } from '@/lib/placeholder-images';
 export default function LandingPage() {
   const heroImage = PlaceHolderImages.find(img => img.id === 'hero-metaverse');
   const exploreImages = PlaceHolderImages.filter(img => img.id.startsWith('explore-'));
-  const platformWeb = PlaceHolderImages.find(img => img.id === 'platform-web');
-  const platformVR = PlaceHolderImages.find(img => img.id === 'platform-vr');
-  const platformMobile = PlaceHolderImages.find(img => img.id === 'platform-mobile');
 
   const exploreData = [
     { id: 'explore-1', title: 'THE VERSE', views: '8K', loves: '237' },
@@ -130,7 +127,7 @@ export default function LandingPage() {
             <div className="space-y-4">
               <h3 className="text-blue-500 font-bold uppercase tracking-wider text-sm">Cross-Platform</h3>
               <h2 className="text-4xl md:text-5xl font-bold font-headline text-white">Publish Your Experience to Web, Mobile & XR</h2>
-              <p className="text-muted-foreground text-lg">Access Spatial worlds from any device, anywhere.</p>
+              <p className="text-muted-foreground text-lg">Access Mirror AAi worlds from any device, anywhere.</p>
               <div className="pt-4">
                 <Link href="/metaverse">
                   <Button size="lg" className="bg-neutral-800 hover:bg-neutral-700 text-white rounded-full px-12 h-14 text-lg">
@@ -141,70 +138,37 @@ export default function LandingPage() {
             </div>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-12 pt-8">
-              <div className="space-y-6 flex flex-col items-center">
-                <div className="relative w-full aspect-video rounded-2xl overflow-hidden bg-neutral-900 group">
-                  {platformWeb && (
-                    <Image 
-                      src={platformWeb.imageUrl} 
-                      alt="Web Platform" 
-                      fill 
-                      className="object-cover group-hover:scale-105 transition-transform duration-500"
-                      data-ai-hint={platformWeb.imageHint}
-                    />
-                  )}
-                  <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40">
-                    <Monitor className="w-12 h-12 text-white" />
-                  </div>
+              <div className="space-y-6 flex flex-col items-center group">
+                <div className="w-24 h-24 rounded-3xl bg-neutral-900 flex items-center justify-center border border-white/10 group-hover:bg-primary/20 group-hover:border-primary/50 transition-all duration-300">
+                  <Monitor className="w-12 h-12 text-white group-hover:text-primary transition-colors" />
                 </div>
-                <div className="text-left space-y-2 w-full">
+                <div className="text-center space-y-2 w-full">
                   <h4 className="text-xl font-bold font-headline text-white">Web</h4>
-                  <p className="text-muted-foreground text-sm leading-relaxed">
+                  <p className="text-muted-foreground text-sm leading-relaxed max-w-[250px] mx-auto">
                     Enjoy immersive experiences as webpages on your PC, no download required.
                   </p>
                 </div>
               </div>
 
-              <div className="space-y-6 flex flex-col items-center">
-                <div className="relative w-full aspect-video rounded-2xl overflow-hidden bg-neutral-900 group">
-                  {platformVR && (
-                    <Image 
-                      src={platformVR.imageUrl} 
-                      alt="VR Platform" 
-                      fill 
-                      className="object-cover group-hover:scale-105 transition-transform duration-500"
-                      data-ai-hint={platformVR.imageHint}
-                    />
-                  )}
-                  <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40">
-                    <Glasses className="w-12 h-12 text-white" />
-                  </div>
+              <div className="space-y-6 flex flex-col items-center group">
+                <div className="w-24 h-24 rounded-3xl bg-neutral-900 flex items-center justify-center border border-white/10 group-hover:bg-primary/20 group-hover:border-primary/50 transition-all duration-300">
+                  <Glasses className="w-12 h-12 text-white group-hover:text-primary transition-colors" />
                 </div>
-                <div className="text-left space-y-2 w-full">
+                <div className="text-center space-y-2 w-full">
                   <h4 className="text-xl font-bold font-headline text-white">VR</h4>
-                  <p className="text-muted-foreground text-sm leading-relaxed">
-                    Deep immersion and meaningful personal connections through Spatial worlds.
+                  <p className="text-muted-foreground text-sm leading-relaxed max-w-[250px] mx-auto">
+                    Deep immersion and meaningful personal connections through Mirror AAi worlds.
                   </p>
                 </div>
               </div>
 
-              <div className="space-y-6 flex flex-col items-center">
-                <div className="relative w-full aspect-video rounded-2xl overflow-hidden bg-neutral-900 group">
-                  {platformMobile && (
-                    <Image 
-                      src={platformMobile.imageUrl} 
-                      alt="Mobile Platform" 
-                      fill 
-                      className="object-cover group-hover:scale-105 transition-transform duration-500"
-                      data-ai-hint={platformMobile.imageHint}
-                    />
-                  )}
-                  <div className="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity bg-black/40">
-                    <Smartphone className="w-12 h-12 text-white" />
-                  </div>
+              <div className="space-y-6 flex flex-col items-center group">
+                <div className="w-24 h-24 rounded-3xl bg-neutral-900 flex items-center justify-center border border-white/10 group-hover:bg-primary/20 group-hover:border-primary/50 transition-all duration-300">
+                  <Smartphone className="w-12 h-12 text-white group-hover:text-primary transition-colors" />
                 </div>
-                <div className="text-left space-y-2 w-full">
+                <div className="text-center space-y-2 w-full">
                   <h4 className="text-xl font-bold font-headline text-white">Mobile</h4>
-                  <p className="text-muted-foreground text-sm leading-relaxed">
+                  <p className="text-muted-foreground text-sm leading-relaxed max-w-[250px] mx-auto">
                     Explore virtual experiences and connect with others from anywhere, anytime.
                   </p>
                 </div>
