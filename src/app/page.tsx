@@ -18,7 +18,7 @@ export default function LandingPage() {
         </Link>
         <nav className="ml-auto hidden md:flex gap-8 items-center text-sm font-medium">
           <Link href="#features" className="hover:text-primary transition-colors">Platform</Link>
-          <Link href="#about" className="hover:text-primary transition-colors">About</Link>
+          <Link href="#about" className="hover:text-primary transition-colors">Technology</Link>
           <Link href="/metaverse">
             <Button variant="default" className="bg-primary hover:bg-primary/90 rounded-full px-6">
               Enter Metaverse
