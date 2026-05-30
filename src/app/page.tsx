@@ -21,7 +21,7 @@ export default function LandingPage() {
           <Link href="#about" className="hover:text-primary transition-colors">Technology</Link>
           <Link href="/metaverse">
             <Button variant="default" className="bg-primary hover:bg-primary/90 rounded-full px-6">
-              Enter Metaverse + Create for Free
+              + Create for Free
             </Button>
           </Link>
         </nav>
@@ -39,7 +39,7 @@ export default function LandingPage() {
             <div className="flex flex-col sm:flex-row gap-4 pt-4">
               <Link href="/metaverse">
                 <Button size="lg" className="bg-primary text-primary-foreground h-14 px-8 text-lg rounded-full">
-                  Get Started
+                  + Create for Free
                 </Button>
               </Link>
               <Button size="lg" variant="outline" className="h-14 px-8 text-lg rounded-full border-primary text-primary hover:bg-primary/5">
