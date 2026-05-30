@@ -1,4 +1,7 @@
+"use client"
+
 import Link from 'next/link';
+import { useState, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { 
   Globe, 
@@ -15,12 +18,35 @@ import {
   Layers,
   Activity,
   Home,
-  Sparkles
+  Sparkles,
+  Moon,
+  Sun
 } from 'lucide-react';
 import Image from 'next/image';
 import { PlaceHolderImages } from '@/lib/placeholder-images';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 
 export default function LandingPage() {
+  const [mounted, setMounted] = useState(false);
+  const [theme, setTheme] = useState<'light' | 'dark'>('dark'); // Default to dark as per black background theme
+
+  useEffect(() => {
+    setMounted(true);
+    // Initialize theme from document class
+    const isDark = document.documentElement.classList.contains('dark');
+    setTheme(isDark ? 'dark' : 'light');
+  }, []);
+
+  useEffect(() => {
+    if (!mounted) return;
+    const root = window.document.documentElement;
+    if (theme === 'dark') {
+      root.classList.add('dark');
+    } else {
+      root.classList.remove('dark');
+    }
+  }, [theme, mounted]);
+
   const heroImage = PlaceHolderImages.find(img => img.id === 'hero-metaverse');
   const exploreImages = PlaceHolderImages.filter(img => img.id.startsWith('explore-'));
 
@@ -36,8 +62,8 @@ export default function LandingPage() {
   ];
 
   return (
-    <div className="flex flex-col min-h-screen bg-black text-white">
-      <header className="px-6 lg:px-12 h-20 flex items-center border-b border-white/10 sticky top-0 bg-black/80 backdrop-blur-md z-50">
+    <div className="flex flex-col min-h-screen bg-background text-foreground transition-colors duration-300">
+      <header className="px-6 lg:px-12 h-20 flex items-center border-b border-border/10 sticky top-0 bg-background/80 backdrop-blur-md z-50">
         <Link href="/" className="flex items-center gap-2">
           <div className="w-10 h-10 bg-primary rounded-xl flex items-center justify-center text-primary-foreground shadow-lg shadow-primary/20">
             <Globe className="w-6 h-6" />
@@ -48,7 +74,7 @@ export default function LandingPage() {
           <Link href="#" className="hover:text-primary transition-colors">Log In</Link>
           <Link href="#about" className="hover:text-primary transition-colors">Technology</Link>
           <Link href="/metaverse">
-            <Button variant="default" className="bg-primary hover:bg-primary/90 rounded-full px-6">
+            <Button variant="default" className="bg-primary hover:bg-primary/90 rounded-full px-6 text-primary-foreground">
               + Create for Free
             </Button>
           </Link>
@@ -70,14 +96,14 @@ export default function LandingPage() {
                 data-ai-hint={heroImage.imageHint}
               />
             )}
-            {/* Dark Overlay for Readability */}
-            <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80" />
-            <div className="absolute inset-0 bg-black/40" />
+            {/* Overlay for Readability */}
+            <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80 dark:from-black/80 dark:via-black/60 dark:to-black/90" />
+            <div className="absolute inset-0 bg-black/30 dark:bg-black/50" />
           </div>
 
           {/* Centered Content */}
           <div className="relative z-10 max-w-4xl mx-auto px-6 text-center space-y-8 animate-in fade-in zoom-in duration-700">
-            <h1 className="text-6xl lg:text-8xl font-bold font-headline leading-tight tracking-tight drop-shadow-2xl">
+            <h1 className="text-6xl lg:text-8xl font-bold font-headline leading-tight tracking-tight drop-shadow-2xl text-white">
               Spatial Digital <span className="text-primary italic">Twin</span> Platform
             </h1>
             <p className="text-xl md:text-2xl text-white/90 leading-relaxed max-w-2xl mx-auto drop-shadow-lg">
@@ -97,7 +123,7 @@ export default function LandingPage() {
         </section>
 
         {/* Explore Section */}
-        <section className="py-24 bg-neutral-900/50 px-6 lg:px-12 border-y border-white/10">
+        <section className="py-24 bg-muted/30 px-6 lg:px-12 border-y border-border/10">
           <div className="max-w-7xl mx-auto space-y-12">
             <div className="text-center space-y-4 max-w-3xl mx-auto">
               <h3 className="text-primary font-bold tracking-[0.2em] uppercase text-sm">Explore</h3>
@@ -111,7 +137,7 @@ export default function LandingPage() {
               {exploreData.map((world) => {
                 const img = exploreImages.find(i => i.id === world.id);
                 return (
-                  <div key={world.id} className="group relative aspect-[16/10] rounded-2xl overflow-hidden cursor-pointer bg-neutral-800 border border-white/5 hover:scale-[1.02] transition-all duration-300">
+                  <div key={world.id} className="group relative aspect-[16/10] rounded-2xl overflow-hidden cursor-pointer bg-card border border-border/50 hover:scale-[1.02] transition-all duration-300">
                     {img && (
                       <Image 
                         src={img.imageUrl} 
@@ -123,7 +149,7 @@ export default function LandingPage() {
                     )}
                     <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                     <div className="absolute bottom-0 left-0 right-0 p-4 space-y-1">
-                      <h4 className="font-bold text-sm tracking-wide truncate">{world.title}</h4>
+                      <h4 className="font-bold text-sm tracking-wide truncate text-white">{world.title}</h4>
                       <div className="flex items-center gap-3 text-[10px] text-white/70 font-medium">
                         <span className="flex items-center gap-1"><Eye className="w-3 h-3" /> {world.views} views</span>
                         <span className="flex items-center gap-1"><Heart className="w-3 h-3" /> {world.loves} loves</span>
@@ -137,15 +163,15 @@ export default function LandingPage() {
         </section>
 
         {/* Cross-Platform Section */}
-        <section className="py-24 px-6 lg:px-12 text-center bg-black">
+        <section className="py-24 px-6 lg:px-12 text-center">
           <div className="max-w-7xl mx-auto space-y-12">
             <div className="space-y-4">
               <h3 className="text-blue-500 font-bold uppercase tracking-wider text-sm">Cross-Platform</h3>
-              <h2 className="text-4xl md:text-5xl font-bold font-headline text-white">Publish Your Experience to Web, Mobile & XR</h2>
+              <h2 className="text-4xl md:text-5xl font-bold font-headline">Publish Your Experience to Web, Mobile & XR</h2>
               <p className="text-muted-foreground text-lg">Access Mirror AAi worlds from any device, anywhere.</p>
               <div className="pt-4">
                 <Link href="/metaverse">
-                  <Button size="lg" className="bg-neutral-800 hover:bg-neutral-700 text-white rounded-full px-12 h-14 text-lg">
+                  <Button size="lg" className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-full px-12 h-14 text-lg">
                     Get started
                   </Button>
                 </Link>
@@ -154,11 +180,11 @@ export default function LandingPage() {
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-12 pt-8">
               <div className="space-y-6 flex flex-col items-center group">
-                <div className="w-24 h-24 rounded-3xl bg-neutral-900 flex items-center justify-center border border-white/10 group-hover:bg-primary/20 group-hover:border-primary/50 transition-all duration-300">
-                  <Monitor className="w-12 h-12 text-white group-hover:text-primary transition-colors" />
+                <div className="w-24 h-24 rounded-3xl bg-muted flex items-center justify-center border border-border group-hover:bg-primary/20 group-hover:border-primary/50 transition-all duration-300">
+                  <Monitor className="w-12 h-12 text-foreground group-hover:text-primary transition-colors" />
                 </div>
                 <div className="text-center space-y-2 w-full">
-                  <h4 className="text-xl font-bold font-headline text-white">Web</h4>
+                  <h4 className="text-xl font-bold font-headline">Web</h4>
                   <p className="text-muted-foreground text-sm leading-relaxed max-w-[250px] mx-auto">
                     Enjoy immersive experiences as webpages on your PC, no download required.
                   </p>
@@ -166,11 +192,11 @@ export default function LandingPage() {
               </div>
 
               <div className="space-y-6 flex flex-col items-center group">
-                <div className="w-24 h-24 rounded-3xl bg-neutral-900 flex items-center justify-center border border-white/10 group-hover:bg-primary/20 group-hover:border-primary/50 transition-all duration-300">
-                  <Glasses className="w-12 h-12 text-white group-hover:text-primary transition-colors" />
+                <div className="w-24 h-24 rounded-3xl bg-muted flex items-center justify-center border border-border group-hover:bg-primary/20 group-hover:border-primary/50 transition-all duration-300">
+                  <Glasses className="w-12 h-12 text-foreground group-hover:text-primary transition-colors" />
                 </div>
                 <div className="text-center space-y-2 w-full">
-                  <h4 className="text-xl font-bold font-headline text-white">XR / VR</h4>
+                  <h4 className="text-xl font-bold font-headline">XR / VR</h4>
                   <p className="text-muted-foreground text-sm leading-relaxed max-w-[250px] mx-auto">
                     Deep immersion and meaningful personal connections through Mirror AAi worlds.
                   </p>
@@ -178,11 +204,11 @@ export default function LandingPage() {
               </div>
 
               <div className="space-y-6 flex flex-col items-center group">
-                <div className="w-24 h-24 rounded-3xl bg-neutral-900 flex items-center justify-center border border-white/10 group-hover:bg-primary/20 group-hover:border-primary/50 transition-all duration-300">
-                  <Smartphone className="w-12 h-12 text-white group-hover:text-primary transition-colors" />
+                <div className="w-24 h-24 rounded-3xl bg-muted flex items-center justify-center border border-border group-hover:bg-primary/20 group-hover:border-primary/50 transition-all duration-300">
+                  <Smartphone className="w-12 h-12 text-foreground group-hover:text-primary transition-colors" />
                 </div>
                 <div className="text-center space-y-2 w-full">
-                  <h4 className="text-xl font-bold font-headline text-white">Mobile</h4>
+                  <h4 className="text-xl font-bold font-headline">Mobile</h4>
                   <p className="text-muted-foreground text-sm leading-relaxed max-w-[250px] mx-auto">
                     Explore virtual experiences and connect with others from anywhere, anytime.
                   </p>
@@ -193,7 +219,7 @@ export default function LandingPage() {
         </section>
 
         {/* Features Section */}
-        <section id="features" className="py-24 px-6 lg:px-12">
+        <section id="features" className="py-24 px-6 lg:px-12 bg-muted/10">
           <div className="max-w-7xl mx-auto space-y-12">
             <div className="text-center space-y-4 max-w-2xl mx-auto">
               <h2 className="text-4xl font-bold font-headline">Infinite Possibilities</h2>
@@ -253,16 +279,43 @@ export default function LandingPage() {
         </section>
       </main>
 
-      <footer className="border-t border-white/10 py-12 px-6 lg:px-12 text-muted-foreground bg-black">
+      <footer className="border-t border-border/10 py-12 px-6 lg:px-12 text-muted-foreground">
         <div className="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-6">
           <div className="flex items-center gap-2">
             <Globe className="w-5 h-5 text-primary" />
-            <span className="font-bold font-headline text-white">Mirror AAi</span>
+            <span className="font-bold font-headline text-foreground">Mirror AAi</span>
           </div>
           <p className="text-sm">© 2026 Mirror AAi. By Pyramid CM All rights reserved.</p>
-          <div className="flex gap-6 text-sm">
-            <Link href="#" className="hover:text-primary">Privacy</Link>
-            <Link href="#" className="hover:text-primary">Theme</Link>
+          <div className="flex gap-6 text-sm items-center">
+            <Link href="#" className="hover:text-primary transition-colors">Privacy</Link>
+            
+            {mounted && (
+              <Popover>
+                <PopoverTrigger asChild>
+                  <button className="hover:text-primary transition-colors text-sm font-medium">Theme</button>
+                </PopoverTrigger>
+                <PopoverContent className="w-32 p-1 bg-card border-border shadow-xl rounded-xl" align="end">
+                  <div className="flex flex-col gap-1">
+                    <Button 
+                      variant={theme === 'light' ? 'secondary' : 'ghost'} 
+                      size="sm" 
+                      className="justify-start gap-2 h-9 rounded-lg" 
+                      onClick={() => setTheme('light')}
+                    >
+                      <Sun className="w-4 h-4" /> Light
+                    </Button>
+                    <Button 
+                      variant={theme === 'dark' ? 'secondary' : 'ghost'} 
+                      size="sm" 
+                      className="justify-start gap-2 h-9 rounded-lg" 
+                      onClick={() => setTheme('dark')}
+                    >
+                      <Moon className="w-4 h-4" /> Dark
+                    </Button>
+                  </div>
+                </PopoverContent>
+              </Popover>
+            )}
           </div>
         </div>
       </footer>
@@ -272,9 +325,9 @@ export default function LandingPage() {
 
 function FeatureCard({ icon, title, description }: { icon: React.ReactNode, title: string, description: string }) {
   return (
-    <div className="bg-neutral-900 p-8 rounded-3xl border border-white/10 shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all">
+    <div className="bg-card p-8 rounded-3xl border border-border shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all">
       <div className="mb-6">{icon}</div>
-      <h3 className="text-xl font-bold mb-3 font-headline text-white">{title}</h3>
+      <h3 className="text-xl font-bold mb-3 font-headline text-foreground">{title}</h3>
       <p className="text-muted-foreground leading-relaxed">{description}</p>
     </div>
   );
