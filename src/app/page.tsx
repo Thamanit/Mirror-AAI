@@ -28,11 +28,10 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 
 export default function LandingPage() {
   const [mounted, setMounted] = useState(false);
-  const [theme, setTheme] = useState<'light' | 'dark'>('dark'); // Default to dark as per black background theme
+  const [theme, setTheme] = useState<'light' | 'dark'>('dark');
 
   useEffect(() => {
     setMounted(true);
-    // Initialize theme from document class
     const isDark = document.documentElement.classList.contains('dark');
     setTheme(isDark ? 'dark' : 'light');
   }, []);
@@ -84,7 +83,6 @@ export default function LandingPage() {
       <main className="flex-1">
         {/* Hero Section with Background Image */}
         <section className="relative min-h-[90vh] flex items-center justify-center overflow-hidden">
-          {/* Background Image Container */}
           <div className="absolute inset-0 z-0">
             {heroImage && (
               <Image
@@ -96,12 +94,10 @@ export default function LandingPage() {
                 data-ai-hint={heroImage.imageHint}
               />
             )}
-            {/* Overlay for Readability */}
             <div className="absolute inset-0 bg-gradient-to-b from-black/60 via-black/40 to-black/80 dark:from-black/80 dark:via-black/60 dark:to-black/90" />
             <div className="absolute inset-0 bg-black/30 dark:bg-black/50" />
           </div>
 
-          {/* Centered Content */}
           <div className="relative z-10 max-w-4xl mx-auto px-6 text-center space-y-8 animate-in fade-in zoom-in duration-700">
             <h1 className="text-6xl lg:text-8xl font-bold font-headline leading-tight tracking-tight drop-shadow-2xl text-white">
               Spatial Digital <span className="text-primary italic">Twin</span> Platform
@@ -115,7 +111,7 @@ export default function LandingPage() {
                   + Create for Free
                 </Button>
               </Link>
-              <Button size="lg" variant="outline" className="h-16 px-10 text-xl rounded-full border-white/30 text-white backdrop-blur-md hover:bg-white/10 hover:border-white transition-all">
+              <Button size="lg" variant="outline" className="bg-transparent h-16 px-10 text-xl rounded-full border-white/30 text-white backdrop-blur-md hover:bg-white/10 hover:border-white transition-all">
                 Watch Demo
               </Button>
             </div>
