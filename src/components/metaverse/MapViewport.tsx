@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState, useEffect, Suspense, useRef, useMemo } from 'react';
@@ -214,7 +215,7 @@ function Player({
         scale={customSettings.scale}
         modelUrl={customSettings.modelUrl}
         onDoubleClick={() => setViewMode('first')}
-        onAvatarRightClick={onAvatarRightClick}
+        onRightClick={onAvatarRightClick}
       />
     </group>
   );
