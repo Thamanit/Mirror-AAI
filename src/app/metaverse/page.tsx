@@ -76,6 +76,28 @@ export default function MetaversePage() {
     });
   };
 
+  const handleAddAIAgent = (name: string) => {
+    const newAgent: MapItem = {
+      id: Date.now().toString(),
+      type: 'ai_agent',
+      x: (Math.random() * 10) - 5,
+      z: (Math.random() * 10) - 5,
+      y: 0,
+      scale: 1,
+      name: name,
+      color: '#f97316',
+      intensity: 1,
+      visible: true
+    };
+    
+    setItems(prev => [...prev, newAgent]);
+    
+    toast({
+      title: "AI Agent Robot Deployed",
+      description: `${name} is ready for collaboration.`,
+    });
+  };
+
   const handleUpdateItem = (id: string, updates: Partial<MapItem>) => {
     setItems(prev => prev.map(item => item.id === id ? { ...item, ...updates } : item));
   };
@@ -90,6 +112,7 @@ export default function MetaversePage() {
         <MetaverseSidebar 
           onAddBuilding={handleAddBuilding} 
           onAddCobot={handleAddCobot}
+          onAddAIAgent={handleAddAIAgent}
           items={items}
           onSelectItem={handleSelectItem}
           selectedItemId={selectedItemId}

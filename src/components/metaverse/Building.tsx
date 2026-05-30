@@ -6,7 +6,7 @@ import * as THREE from 'three';
 
 export interface MapItem {
   id: string;
-  type: 'building' | 'avatar' | 'robot' | 'baseplate';
+  type: 'building' | 'avatar' | 'robot' | 'baseplate' | 'ai_agent';
   x: number;
   y?: number;
   z: number;

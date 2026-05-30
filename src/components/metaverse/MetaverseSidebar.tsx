@@ -15,7 +15,8 @@ import {
   Home,
   Eye,
   EyeOff,
-  Square
+  Square,
+  Cpu
 } from "lucide-react"
 
 import {
@@ -50,6 +51,7 @@ import { cn } from "@/lib/utils"
 interface MetaverseSidebarProps {
   onAddBuilding: (name: string) => void;
   onAddCobot: (name: string) => void;
+  onAddAIAgent: (name: string) => void;
   items?: MapItem[];
   onSelectItem?: (id: string) => void;
   selectedItemId?: string | null;
@@ -58,6 +60,7 @@ interface MetaverseSidebarProps {
 export function MetaverseSidebar({ 
   onAddBuilding, 
   onAddCobot, 
+  onAddAIAgent,
   items = [], 
   onSelectItem,
   selectedItemId 
@@ -67,6 +70,9 @@ export function MetaverseSidebar({
   
   const [newCobotName, setNewCobotName] = React.useState("")
   const [isCobotDialogOpen, setIsCobotDialogOpen] = React.useState(false)
+
+  const [newAIAgentName, setNewAIAgentName] = React.useState("")
+  const [isAIAgentDialogOpen, setIsAIAgentDialogOpen] = React.useState(false)
 
   const handleCreateBuilding = () => {
     if (newBuildingName.trim()) {
@@ -81,6 +87,14 @@ export function MetaverseSidebar({
       onAddCobot(newCobotName)
       setNewCobotName("")
       setIsCobotDialogOpen(false)
+    }
+  }
+
+  const handleCreateAIAgent = () => {
+    if (newAIAgentName.trim()) {
+      onAddAIAgent(newAIAgentName)
+      setNewAIAgentName("")
+      setIsAIAgentDialogOpen(false)
     }
   }
 
@@ -175,6 +189,43 @@ export function MetaverseSidebar({
                   </DialogContent>
                 </Dialog>
               </SidebarMenuItem>
+
+              <SidebarMenuItem>
+                <Dialog open={isAIAgentDialogOpen} onOpenChange={setIsAIAgentDialogOpen}>
+                  <DialogTrigger asChild>
+                    <SidebarMenuButton tooltip="Deploy AI Agent" className="text-orange-500 hover:text-orange-600 hover:bg-orange-50">
+                      <Cpu className="w-5 h-5" />
+                      <span>New AI Agent Robot</span>
+                    </SidebarMenuButton>
+                  </DialogTrigger>
+                  <DialogContent className="rounded-3xl">
+                    <DialogHeader>
+                      <DialogTitle className="text-2xl font-headline">Deploy AI Agent Robot</DialogTitle>
+                      <DialogDescription>
+                        Humanoid robot that can move and collaborate.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4">
+                      <div className="grid gap-2">
+                        <Label htmlFor="ai-agent-name">Agent Name</Label>
+                        <Input 
+                          id="ai-agent-name" 
+                          placeholder="e.g. OmniAgent 01" 
+                          value={newAIAgentName}
+                          onChange={(e) => setNewAIAgentName(e.target.value)}
+                          className="rounded-xl"
+                          onKeyDown={(e) => e.key === 'Enter' && handleCreateAIAgent()}
+                        />
+                      </div>
+                    </div>
+                    <DialogFooter>
+                      <Button onClick={handleCreateAIAgent} className="w-full rounded-xl bg-orange-500 text-white h-12">
+                        Deploy AI Agent
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -197,6 +248,7 @@ export function MetaverseSidebar({
                     >
                       {item.type === 'building' ? <Home className="w-4 h-4 text-primary" /> : 
                        item.type === 'robot' ? <Bot className="w-4 h-4 text-secondary" /> : 
+                       item.type === 'ai_agent' ? <Cpu className="w-4 h-4 text-orange-500" /> :
                        item.type === 'baseplate' ? <Square className="w-4 h-4 text-muted-foreground" /> :
                        <Users className="w-4 h-4 text-orange-500" />}
                       <span className="flex-1 truncate font-medium">{item.name}</span>

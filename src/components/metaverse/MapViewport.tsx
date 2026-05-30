@@ -3,7 +3,7 @@
 import React, { useState, useEffect, Suspense, useRef, useMemo } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, PerspectiveCamera, Environment, ContactShadows, Float, Html } from '@react-three/drei';
-import { Bot, Zap, Settings, Upload, Ruler, Sun, X, RotateCw, MoveUp, Eye, EyeOff } from 'lucide-react';
+import { Bot, Zap, Settings, Upload, Ruler, Sun, X, RotateCw, MoveUp, Eye, EyeOff, Cpu, MousePointer2 } from 'lucide-react';
 import * as THREE from 'three';
 import { AvatarModel } from './AvatarModel';
 import { Building, type MapItem } from './Building';
@@ -214,7 +214,7 @@ function Player({
         scale={customSettings.scale}
         modelUrl={customSettings.modelUrl}
         onDoubleClick={() => setViewMode('first')}
-        onRightClick={onAvatarRightClick}
+        onAvatarRightClick={onAvatarRightClick}
       />
     </group>
   );
@@ -259,6 +259,41 @@ function Cobot({ item, onRightClick }: { item: MapItem, onRightClick: (id: strin
   );
 }
 
+function AIAgent({ item, onRightClick }: { item: MapItem, onRightClick: (id: string) => void }) {
+  if (item.visible === false) return null;
+
+  const rotation = item.rotation ?? 0;
+  const posY = item.y ?? 0;
+  const scale = item.scale ?? 1;
+
+  return (
+    <group 
+      position={[item.x, posY, item.z]} 
+      rotation={[0, rotation, 0]}
+      scale={[scale, scale, scale]}
+      onContextMenu={(e) => {
+        e.stopPropagation();
+        // @ts-ignore
+        e.nativeEvent.preventDefault();
+        onRightClick(item.id);
+      }}
+    >
+      <AvatarModel 
+        color={item.color} 
+        name={item.name} 
+        visible={true} 
+        modelUrl={item.modelUrl} 
+      />
+      <Html position={[0, 2.5, 0]} center>
+        <div className="bg-orange-50 border-2 border-orange-200 text-orange-700 px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 shadow-sm pointer-events-none select-none">
+          <Cpu className="w-3 h-3" />
+          AI Agent: {item.name}
+        </div>
+      </Html>
+    </group>
+  );
+}
+
 interface MapViewportProps {
   items: MapItem[];
   onUpdateItem: (id: string, updates: Partial<MapItem>) => void;
@@ -292,16 +327,25 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
       const currentItem = items.find(i => i.id === selectedItemId);
       if (!currentItem) return;
 
-      if (['w', 'a', 's', 'd', '+', '=', '-', 'e', 'q'].includes(key)) {
+      if (['w', 'a', 's', 'd', '+', '=', '-', 'e', 'q', '8', '4', '5', '6', '9', '7'].includes(key)) {
         let newX = currentItem.x;
         let newZ = currentItem.z;
         let newY = currentItem.y ?? 0;
         let newRot = currentItem.rotation || 0;
 
+        // Default WASD
         if (key === 'w') newZ -= step;
         if (key === 's') newZ += step;
         if (key === 'a') newX -= step;
         if (key === 'd') newX += step;
+        
+        // AI Agent Robot Controls (8, 4, 5, 6, 9, 7)
+        if (key === '8') newZ -= step;
+        if (key === '5') newZ += step;
+        if (key === '4') newX -= step;
+        if (key === '6') newX += step;
+        if (key === '9') newY += step;
+        if (key === '7') newY -= step;
         
         if (key === 'e') newY += step;
         if (key === 'q') newY -= step;
@@ -329,14 +373,14 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
     }
   };
 
-  const handleBuildingModelUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleModelUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file && selectedItemId) {
       const url = URL.createObjectURL(file);
       onUpdateItem(selectedItemId, { modelUrl: url });
       toast({
-        title: "Building Model Updated",
-        description: "FBX model applied to building.",
+        title: "Model Updated",
+        description: `Custom model applied to ${activeItem?.type === 'ai_agent' ? 'AI Agent' : 'Building'}.`,
       });
     }
   };
@@ -426,6 +470,16 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
                 }}
               />
             );
+            if (item.type === 'ai_agent') return (
+              <AIAgent 
+                key={item.id} 
+                item={item} 
+                onRightClick={(id) => {
+                  setIsCustomizingAvatar(false);
+                  onSelectItem?.(id);
+                }}
+              />
+            );
             return null;
           })}
 
@@ -441,7 +495,7 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
                 {isCustomizingAvatar && selectedItemId === '2' ? (
                   <><Settings className="w-5 h-5 text-primary" /> Avatar Settings</>
                 ) : (
-                  <><Settings className={`w-5 h-5 ${activeItem?.type === 'robot' ? 'text-secondary' : 'text-primary'}`} /> Edit Settings -{activeItem?.name}-</>
+                  <><Settings className={`w-5 h-5 ${activeItem?.type === 'robot' ? 'text-secondary' : activeItem?.type === 'ai_agent' ? 'text-orange-500' : 'text-primary'}`} /> Edit Settings -{activeItem?.name}-</>
                 )}
               </CardTitle>
               <Button 
@@ -547,35 +601,67 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
                       min={0} max={5} step={0.1}
                     />
                   </div>
-                  {activeItem?.type === 'building' && (
+                  {(activeItem?.type === 'building' || activeItem?.type === 'ai_agent') && (
                     <div className="space-y-4">
-                      <Label className="flex items-center gap-2 font-bold"><Upload className="w-4 h-4 text-primary" /> Custom Model (.FBX)</Label>
-                      <input type="file" accept=".fbx" onChange={handleBuildingModelUpload} className="hidden" id="building-upload-panel" />
-                      <label htmlFor="building-upload-panel" className="flex flex-col items-center justify-center border-2 border-dashed rounded-2xl p-4 hover:bg-muted/50 cursor-pointer transition-all">
+                      <Label className="flex items-center gap-2 font-bold">
+                        <Upload className="w-4 h-4 text-primary" /> 
+                        {activeItem.type === 'ai_agent' ? 'Robot Model (.GLB)' : 'Custom Model (.FBX)'}
+                      </Label>
+                      <input 
+                        type="file" 
+                        accept={activeItem.type === 'ai_agent' ? ".glb,.gltf" : ".fbx"} 
+                        onChange={handleModelUpload} 
+                        className="hidden" 
+                        id="model-upload-panel" 
+                      />
+                      <label htmlFor="model-upload-panel" className="flex flex-col items-center justify-center border-2 border-dashed rounded-2xl p-4 hover:bg-muted/50 cursor-pointer transition-all">
                         <Upload className="w-6 h-6 text-muted-foreground mb-2" />
-                        <span className="text-xs font-medium">Upload FBX Asset</span>
+                        <span className="text-xs font-medium">Upload {activeItem.type === 'ai_agent' ? 'GLB' : 'FBX'} Asset</span>
                       </label>
                     </div>
                   )}
-                  <div className="p-3 bg-primary/5 rounded-xl border border-primary/20">
-                    <p className="text-[10px] font-bold text-primary uppercase mb-1">Editing Tips</p>
-                    <div className="space-y-1">
-                      <p className="text-[11px] text-muted-foreground flex items-center gap-1">
-                        <kbd className="bg-muted px-1 rounded text-[9px]">W</kbd>
-                        <kbd className="bg-muted px-1 rounded text-[9px]">A</kbd>
-                        <kbd className="bg-muted px-1 rounded text-[9px]">S</kbd>
-                        <kbd className="bg-muted px-1 rounded text-[9px]">D</kbd> Move
-                      </p>
-                      <p className="text-[11px] text-muted-foreground flex items-center gap-1">
-                        <kbd className="bg-muted px-1 rounded text-[9px]">E</kbd>
-                        <kbd className="bg-muted px-1 rounded text-[9px]">Q</kbd> Up/Down
-                      </p>
-                      <p className="text-[11px] text-muted-foreground flex items-center gap-1">
-                        <kbd className="bg-muted px-1 rounded text-[9px]">+</kbd>
-                        <kbd className="bg-muted px-1 rounded text-[9px]">-</kbd> Rotate
-                      </p>
+
+                  {activeItem?.type === 'ai_agent' && (
+                    <div className="space-y-4">
+                      <Button className="w-full bg-orange-500 hover:bg-orange-600 text-white rounded-xl gap-2 h-11">
+                        <MousePointer2 className="w-4 h-4" />
+                        Add AI Agents Control
+                      </Button>
+                      <div className="p-3 bg-orange-50 rounded-xl border border-orange-200">
+                        <p className="text-[10px] font-bold text-orange-700 uppercase mb-1">AI Agent Controls</p>
+                        <div className="grid grid-cols-2 gap-2">
+                           <p className="text-[11px] text-muted-foreground">
+                            <kbd className="bg-muted px-1 rounded">8</kbd> <kbd className="bg-muted px-1 rounded">4</kbd> <kbd className="bg-muted px-1 rounded">5</kbd> <kbd className="bg-muted px-1 rounded">6</kbd> Walk
+                          </p>
+                          <p className="text-[11px] text-muted-foreground">
+                            <kbd className="bg-muted px-1 rounded">9</kbd> <kbd className="bg-muted px-1 rounded">7</kbd> Up/Down
+                          </p>
+                        </div>
+                      </div>
                     </div>
-                  </div>
+                  )}
+
+                  {activeItem?.type !== 'ai_agent' && (
+                    <div className="p-3 bg-primary/5 rounded-xl border border-primary/20">
+                      <p className="text-[10px] font-bold text-primary uppercase mb-1">Editing Tips</p>
+                      <div className="space-y-1">
+                        <p className="text-[11px] text-muted-foreground flex items-center gap-1">
+                          <kbd className="bg-muted px-1 rounded text-[9px]">W</kbd>
+                          <kbd className="bg-muted px-1 rounded text-[9px]">A</kbd>
+                          <kbd className="bg-muted px-1 rounded text-[9px]">S</kbd>
+                          <kbd className="bg-muted px-1 rounded text-[9px]">D</kbd> Move
+                        </p>
+                        <p className="text-[11px] text-muted-foreground flex items-center gap-1">
+                          <kbd className="bg-muted px-1 rounded text-[9px]">E</kbd>
+                          <kbd className="bg-muted px-1 rounded text-[9px]">Q</kbd> Up/Down
+                        </p>
+                        <p className="text-[11px] text-muted-foreground flex items-center gap-1">
+                          <kbd className="bg-muted px-1 rounded text-[9px]">+</kbd>
+                          <kbd className="bg-muted px-1 rounded text-[9px]">-</kbd> Rotate
+                        </p>
+                      </div>
+                    </div>
+                  )}
                   <Button 
                     onClick={() => onSelectItem?.(null)} 
                     className="w-full rounded-xl bg-secondary hover:bg-secondary/90 text-white"
