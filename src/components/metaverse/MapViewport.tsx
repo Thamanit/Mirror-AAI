@@ -272,7 +272,12 @@ function AIAgent({
   onUpdateItem: (id: string, updates: Partial<MapItem>) => void
 }) {
   const [isMoving, setIsMoving] = useState(false);
+  const [isGrounded, setIsGrounded] = useState(true);
   const keys = useRef<{ [key: string]: boolean }>({});
+  const velocity = useRef(new THREE.Vector3());
+
+  const GRAVITY = 0.008;
+  const JUMP_FORCE = 0.2;
   
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -298,37 +303,70 @@ function AIAgent({
     const step = 8 * delta;
     let dx = 0;
     let dz = 0;
-    let dy = 0;
     let changed = false;
 
     if (keys.current['8']) { dz -= step; changed = true; }
     if (keys.current['5']) { dz += step; changed = true; }
     if (keys.current['4']) { dx -= step; changed = true; }
     if (keys.current['6']) { dx += step; changed = true; }
-    if (keys.current['9']) { dy += step; changed = true; }
-    if (keys.current['7']) { dy -= step; changed = true; }
 
     setIsMoving(dx !== 0 || dz !== 0);
 
-    if (changed) {
+    let newX = item.x + dx;
+    let newZ = item.z + dz;
+    let newY = item.y ?? 0;
+    let newRotation = item.rotation ?? 0;
+
+    // Auto-rotation based on movement
+    if (dx !== 0 || dz !== 0) {
+      const targetRotation = Math.atan2(dx, dz);
+      newRotation = THREE.MathUtils.lerp(newRotation, targetRotation, 0.15);
+      changed = true;
+    }
+
+    // Jump Logic
+    if (keys.current['0'] && isGrounded) {
+      velocity.current.y = JUMP_FORCE;
+      setIsGrounded(false);
+      changed = true;
+    }
+
+    velocity.current.y -= GRAVITY;
+    newY += velocity.current.y;
+
+    // Simple ground check
+    if (newY <= 0) {
+      newY = 0;
+      velocity.current.y = 0;
+      setIsGrounded(true);
+    } else {
+      setIsGrounded(false);
+    }
+
+    // Explicit vertical controls (7 and 9)
+    if (keys.current['9']) { newY += step; changed = true; }
+    if (keys.current['7']) { newY -= step; changed = true; }
+
+    if (changed || !isGrounded) {
       onUpdateItem(item.id, { 
-        x: item.x + dx, 
-        y: (item.y ?? 0) + dy, 
-        z: item.z + dz 
+        x: newX, 
+        y: newY, 
+        z: newZ,
+        rotation: newRotation
       });
     }
   });
 
   if (item.visible === false) return null;
 
-  const rotation = item.rotation ?? 0;
   const posY = item.y ?? 0;
   const scale = item.scale ?? 1;
+  const currentRotation = item.rotation ?? 0;
 
   return (
     <group 
       position={[item.x, posY, item.z]} 
-      rotation={[0, rotation, 0]}
+      rotation={[0, currentRotation, 0]}
       scale={[scale, scale, scale]}
       onContextMenu={(e) => {
         e.stopPropagation();
@@ -343,6 +381,7 @@ function AIAgent({
         visible={true} 
         modelUrl={item.modelUrl} 
         isMoving={isMoving}
+        isGrounded={isGrounded}
       />
       <Html position={[0, 2.5, 0]} center>
         <div className="bg-orange-50 border-2 border-orange-200 text-orange-700 px-2 py-0.5 rounded-full text-[10px] font-bold flex items-center gap-1 shadow-sm pointer-events-none select-none">
@@ -388,8 +427,8 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
       const currentItem = items.find(i => i.id === selectedItemId);
       if (!currentItem) return;
 
-      // Skip 8456 for generic updates if it's an AI Agent (handled in AIAgent)
-      if (currentItem.type === 'ai_agent' && ['8','4','5','6','9','7'].includes(key)) return;
+      // Skip generic updates if it's an AI Agent (handled in AIAgent Component)
+      if (currentItem.type === 'ai_agent' && ['8','4','5','6','9','7','0'].includes(key)) return;
 
       let newX = currentItem.x;
       let newZ = currentItem.z;
@@ -691,6 +730,9 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
                             <kbd className="bg-muted px-1 rounded">8</kbd> <kbd className="bg-muted px-1 rounded">4</kbd> <kbd className="bg-muted px-1 rounded">5</kbd> <kbd className="bg-muted px-1 rounded">6</kbd> Walk
                           </p>
                           <p className="text-[11px] text-muted-foreground">
+                            <kbd className="bg-muted px-1 rounded">0</kbd> Jump
+                          </p>
+                          <p className="text-[11px] text-muted-foreground">
                             <kbd className="bg-muted px-1 rounded">9</kbd> <kbd className="bg-muted px-1 rounded">7</kbd> Up/Down
                           </p>
                         </div>
@@ -748,11 +790,8 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
                   <span className="text-orange-600 font-bold">AI Move</span>
                 </div>
                 <div className="flex items-center gap-2 text-[11px] font-medium">
-                  <div className="flex gap-1">
-                    <kbd className="bg-muted px-1.5 py-0.5 rounded border-2 shadow-sm text-[10px] min-w-[20px] text-center">9</kbd>
-                    <kbd className="bg-muted px-1.5 py-0.5 rounded border-2 shadow-sm text-[10px] min-w-[20px] text-center">7</kbd>
-                  </div>
-                  <span className="text-orange-600 font-bold">AI Up/Down</span>
+                  <kbd className="bg-muted px-3 py-0.5 rounded border-2 shadow-sm text-[10px] min-w-[20px] text-center">0</kbd>
+                  <span className="text-orange-600 font-bold">AI Jump</span>
                 </div>
               </>
             ) : (
