@@ -31,7 +31,7 @@ export default function LandingPage() {
         <section className="py-20 px-6 lg:px-12 grid lg:grid-cols-2 gap-12 items-center max-w-7xl mx-auto">
           <div className="space-y-8">
             <h1 className="text-6xl lg:text-7xl font-bold font-headline leading-tight tracking-tight">
-              An Open <span className="text-primary italic">Metaverse</span> for Everyone.
+              Spatial Digital <span className="text-primary italic">Twin</span> Platform
             </h1>
             <p className="text-xl text-muted-foreground leading-relaxed max-w-lg">
               Mirror AAi transforms buildings into intelligent living spaces where Humans, AI, XR and Digital Twins interact seamlessly in real time.
