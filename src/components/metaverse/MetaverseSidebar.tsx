@@ -1,6 +1,7 @@
 "use client"
 
 import * as React from "react"
+import Link from "next/link"
 import {
   Globe,
   Users,
@@ -88,12 +89,12 @@ export function MetaverseSidebar({
   return (
     <Sidebar collapsible="icon" className="border-r border-border/50">
       <SidebarHeader className="p-4">
-        <div className="flex items-center gap-3">
+        <Link href="/" className="flex items-center gap-3 hover:opacity-80 transition-opacity">
           <div className="w-8 h-8 bg-primary rounded-lg flex items-center justify-center text-primary-foreground shrink-0">
             <Globe className="w-5 h-5" />
           </div>
-          <span className="font-bold font-headline text-lg group-data-[collapsible=icon]:hidden">Mirror AAi</span>
-        </div>
+          <span className="font-bold font-headline text-lg group-data-[collapsible=icon]:hidden text-foreground">Mirror AAi</span>
+        </Link>
       </SidebarHeader>
       
       <SidebarContent className="overflow-hidden flex flex-col">
