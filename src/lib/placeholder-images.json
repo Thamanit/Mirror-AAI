@@ -59,6 +59,24 @@
       "description": "Kai Card Master",
       "imageUrl": "https://picsum.photos/seed/v8/600/400",
       "imageHint": "card game"
+    },
+    {
+      "id": "platform-web",
+      "description": "Immersive Web Experience",
+      "imageUrl": "https://picsum.photos/seed/web1/600/400",
+      "imageHint": "computer monitor"
+    },
+    {
+      "id": "platform-vr",
+      "description": "Immersive VR Experience",
+      "imageUrl": "https://picsum.photos/seed/vr1/600/400",
+      "imageHint": "vr headset"
+    },
+    {
+      "id": "platform-mobile",
+      "description": "Immersive Mobile Experience",
+      "imageUrl": "https://picsum.photos/seed/mob1/400/600",
+      "imageHint": "smartphone screen"
     }
   ]
 }
