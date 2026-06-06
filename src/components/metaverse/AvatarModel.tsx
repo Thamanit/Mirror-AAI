@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useRef, useEffect } from 'react';
@@ -24,7 +25,6 @@ function CustomModel({ url, isMoving, isSprinting }: { url: string, isMoving: bo
   const { actions, names } = useAnimations(animations, scene);
 
   useEffect(() => {
-    // Enable shadows and proper material handling for custom GLB models
     scene.traverse((child) => {
       if ((child as THREE.Mesh).isMesh) {
         child.castShadow = true;
@@ -65,41 +65,108 @@ export function AvatarModel({
   onRightClick,
   onDoubleClick
 }: AvatarModelProps) {
-  const bodyRef = useRef<THREE.Group>(null);
-  const leftArmRef = useRef<THREE.Mesh>(null);
-  const rightArmRef = useRef<THREE.Mesh>(null);
-  const leftLegRef = useRef<THREE.Mesh>(null);
-  const rightLegRef = useRef<THREE.Mesh>(null);
+  // Refs for hierarchical joints
+  const hipsRef = useRef<THREE.Group>(null);
+  const torsoRef = useRef<THREE.Group>(null);
+  const headRef = useRef<THREE.Group>(null);
+  
+  const leftUpperArmRef = useRef<THREE.Group>(null);
+  const leftLowerArmRef = useRef<THREE.Group>(null);
+  const rightUpperArmRef = useRef<THREE.Group>(null);
+  const rightLowerArmRef = useRef<THREE.Group>(null);
+  
+  const leftUpperLegRef = useRef<THREE.Group>(null);
+  const leftLowerLegRef = useRef<THREE.Group>(null);
+  const rightUpperLegRef = useRef<THREE.Group>(null);
+  const rightLowerLegRef = useRef<THREE.Group>(null);
 
   useFrame((state) => {
     if (!visible || modelUrl) return; 
     const t = state.clock.getElapsedTime();
-    
+    const lerpSpeed = 0.15;
+
     if (isMoving && isGrounded) {
-      const speed = isSprinting ? 12 : 7;
-      const walkCycle = t * speed;
+      const speedMult = isSprinting ? 1.5 : 1;
+      const freq = t * 10 * speedMult;
       
-      if (leftArmRef.current) leftArmRef.current.rotation.x = Math.sin(walkCycle) * 0.6;
-      if (rightArmRef.current) rightArmRef.current.rotation.x = Math.sin(walkCycle + Math.PI) * 0.6;
-      if (leftLegRef.current) leftLegRef.current.rotation.x = Math.sin(walkCycle + Math.PI) * 0.5;
-      if (rightLegRef.current) rightLegRef.current.rotation.x = Math.sin(walkCycle) * 0.5;
-      if (bodyRef.current) bodyRef.current.position.y = Math.abs(Math.sin(walkCycle * 2)) * 0.05;
+      // Hips bobbing
+      if (hipsRef.current) {
+        hipsRef.current.position.y = Math.abs(Math.sin(freq * 0.5)) * 0.05;
+        hipsRef.current.rotation.y = Math.sin(freq * 0.5) * 0.1;
+      }
+
+      // Torso counter-rotation
+      if (torsoRef.current) {
+        torsoRef.current.rotation.y = Math.sin(freq * 0.5) * -0.15;
+        torsoRef.current.rotation.z = Math.sin(freq * 0.5) * 0.05;
+      }
+
+      // Legs Animation (Natural Step)
+      const legSwing = Math.sin(freq * 0.5) * 0.6;
+      
+      if (leftUpperLegRef.current) {
+        leftUpperLegRef.current.rotation.x = legSwing;
+        // Knee bend when leg is behind
+        if (leftLowerLegRef.current) {
+          leftLowerLegRef.current.rotation.x = legSwing < 0 ? Math.abs(legSwing) * 0.8 : 0.1;
+        }
+      }
+      
+      if (rightUpperLegRef.current) {
+        rightUpperLegRef.current.rotation.x = -legSwing;
+        // Knee bend when leg is behind
+        if (rightLowerLegRef.current) {
+          rightLowerLegRef.current.rotation.x = -legSwing < 0 ? Math.abs(legSwing) * 0.8 : 0.1;
+        }
+      }
+
+      // Arms Animation (Opposite to legs)
+      const armSwing = Math.sin(freq * 0.5) * 0.5;
+      
+      if (leftUpperArmRef.current) {
+        leftUpperArmRef.current.rotation.x = -armSwing;
+        if (leftLowerArmRef.current) leftLowerArmRef.current.rotation.x = -0.3 + Math.abs(armSwing) * 0.4;
+      }
+      
+      if (rightUpperArmRef.current) {
+        rightUpperArmRef.current.rotation.x = armSwing;
+        if (rightLowerArmRef.current) rightLowerArmRef.current.rotation.x = -0.3 + Math.abs(armSwing) * 0.4;
+      }
+
     } else {
-      const lerpSpeed = 0.1;
-      if (leftArmRef.current) leftArmRef.current.rotation.x = THREE.MathUtils.lerp(leftArmRef.current.rotation.x, 0, lerpSpeed);
-      if (rightArmRef.current) rightArmRef.current.rotation.x = THREE.MathUtils.lerp(rightArmRef.current.rotation.x, 0, lerpSpeed);
-      if (leftLegRef.current) leftLegRef.current.rotation.x = THREE.MathUtils.lerp(leftLegRef.current.rotation.x, 0, lerpSpeed);
-      if (rightLegRef.current) rightLegRef.current.rotation.x = THREE.MathUtils.lerp(rightLegRef.current.rotation.x, 0, lerpSpeed);
+      // Idle / Reset positions
+      const reset = (ref: React.RefObject<THREE.Group | THREE.Mesh>, targetRotX = 0, targetRotY = 0, targetRotZ = 0) => {
+        if (ref.current) {
+          ref.current.rotation.x = THREE.MathUtils.lerp(ref.current.rotation.x, targetRotX, lerpSpeed);
+          ref.current.rotation.y = THREE.MathUtils.lerp(ref.current.rotation.y, targetRotY, lerpSpeed);
+          ref.current.rotation.z = THREE.MathUtils.lerp(ref.current.rotation.z, targetRotZ, lerpSpeed);
+        }
+      };
+
+      reset(hipsRef);
+      reset(torsoRef);
+      reset(leftUpperLegRef);
+      reset(leftLowerLegRef, 0.05);
+      reset(rightUpperLegRef);
+      reset(rightLowerLegRef, 0.05);
+      reset(leftUpperArmRef, 0.1, 0, 0.1);
+      reset(leftLowerArmRef, -0.2);
+      reset(rightUpperArmRef, 0.1, 0, -0.1);
+      reset(rightLowerArmRef, -0.2);
       
-      if (!isMoving && bodyRef.current) {
-        bodyRef.current.position.y = Math.sin(t * 2) * 0.02;
+      // Idle subtle breathing
+      if (torsoRef.current && !isMoving) {
+        torsoRef.current.scale.y = 1 + Math.sin(t * 2) * 0.01;
+        torsoRef.current.position.y = 0.9 + Math.sin(t * 2) * 0.005;
       }
     }
 
+    // Jump / Fall pose
     if (!isGrounded) {
-      const jumpLerp = 0.15;
-      if (leftLegRef.current) leftLegRef.current.rotation.x = THREE.MathUtils.lerp(leftLegRef.current.rotation.x, -0.4, jumpLerp);
-      if (rightLegRef.current) rightLegRef.current.rotation.x = THREE.MathUtils.lerp(rightLegRef.current.rotation.x, 0.4, jumpLerp);
+      if (leftUpperLegRef.current) leftUpperLegRef.current.rotation.x = THREE.MathUtils.lerp(leftUpperLegRef.current.rotation.x, -0.5, 0.1);
+      if (rightUpperLegRef.current) rightUpperLegRef.current.rotation.x = THREE.MathUtils.lerp(rightUpperLegRef.current.rotation.x, 0.2, 0.1);
+      if (leftLowerLegRef.current) leftLowerLegRef.current.rotation.x = THREE.MathUtils.lerp(leftLowerLegRef.current.rotation.x, 0.8, 0.1);
+      if (rightLowerLegRef.current) rightLowerLegRef.current.rotation.x = THREE.MathUtils.lerp(rightLowerLegRef.current.rotation.x, 0.4, 0.1);
     }
   });
 
@@ -121,59 +188,114 @@ export function AvatarModel({
            <CustomModel url={modelUrl} isMoving={isMoving} isSprinting={isSprinting} />
         </React.Suspense>
       ) : (
-        <group ref={bodyRef}>
-          {/* Main Body */}
-          <mesh position={[0, 1.1, 0]} castShadow>
-            <boxGeometry args={[0.5, 0.7, 0.25]} />
-            <meshStandardMaterial color={color} />
-          </mesh>
-          
-          {/* Head */}
-          <mesh position={[0, 1.65, 0]} castShadow>
-            <boxGeometry args={[0.35, 0.35, 0.3]} />
+        <group ref={hipsRef}>
+          {/* Hips / Pelvis */}
+          <mesh position={[0, 0.85, 0]} castShadow>
+            <boxGeometry args={[0.25, 0.15, 0.15]} />
             <meshStandardMaterial color={color} />
           </mesh>
 
-          {/* Arms */}
-          <group position={[-0.35, 1.4, 0]} ref={leftArmRef}>
-            <mesh position={[0, -0.25, 0]} castShadow>
-              <boxGeometry args={[0.12, 0.5, 0.12]} />
+          {/* Torso Chain */}
+          <group ref={torsoRef} position={[0, 0.9, 0]}>
+            <mesh position={[0, 0.25, 0]} castShadow>
+              <boxGeometry args={[0.3, 0.45, 0.18]} />
               <meshStandardMaterial color={color} />
             </mesh>
+
+            {/* Neck & Head */}
+            <group position={[0, 0.5, 0]}>
+              <mesh position={[0, 0.05, 0]} castShadow>
+                <cylinderGeometry args={[0.04, 0.06, 0.1]} />
+                <meshStandardMaterial color={color} />
+              </mesh>
+              <group ref={headRef} position={[0, 0.2, 0]}>
+                <mesh castShadow>
+                  <boxGeometry args={[0.22, 0.25, 0.22]} />
+                  <meshStandardMaterial color={color} />
+                </mesh>
+                {/* Eyes */}
+                <mesh position={[-0.06, 0.05, 0.1]} castShadow>
+                  <boxGeometry args={[0.05, 0.02, 0.02]} />
+                  <meshBasicMaterial color="white" />
+                </mesh>
+                <mesh position={[0.06, 0.05, 0.1]} castShadow>
+                  <boxGeometry args={[0.05, 0.02, 0.02]} />
+                  <meshBasicMaterial color="white" />
+                </mesh>
+              </group>
+            </group>
+
+            {/* Arms - Left */}
+            <group ref={leftUpperArmRef} position={[-0.18, 0.4, 0]}>
+              <mesh position={[0, -0.12, 0]} castShadow>
+                <boxGeometry args={[0.1, 0.25, 0.1]} />
+                <meshStandardMaterial color={color} />
+              </mesh>
+              <group ref={leftLowerArmRef} position={[0, -0.25, 0]}>
+                <mesh position={[0, -0.12, 0]} castShadow>
+                  <boxGeometry args={[0.08, 0.25, 0.08]} />
+                  <meshStandardMaterial color={color} />
+                </mesh>
+                <mesh position={[0, -0.28, 0]} castShadow>
+                  <boxGeometry args={[0.08, 0.08, 0.04]} />
+                  <meshStandardMaterial color={color} />
+                </mesh>
+              </group>
+            </group>
+
+            {/* Arms - Right */}
+            <group ref={rightUpperArmRef} position={[0.18, 0.4, 0]}>
+              <mesh position={[0, -0.12, 0]} castShadow>
+                <boxGeometry args={[0.1, 0.25, 0.1]} />
+                <meshStandardMaterial color={color} />
+              </mesh>
+              <group ref={rightLowerArmRef} position={[0, -0.25, 0]}>
+                <mesh position={[0, -0.12, 0]} castShadow>
+                  <boxGeometry args={[0.08, 0.25, 0.08]} />
+                  <meshStandardMaterial color={color} />
+                </mesh>
+                <mesh position={[0, -0.28, 0]} castShadow>
+                  <boxGeometry args={[0.08, 0.08, 0.04]} />
+                  <meshStandardMaterial color={color} />
+                </mesh>
+              </group>
+            </group>
           </group>
 
-          <group position={[0.35, 1.4, 0]} ref={rightArmRef}>
-            <mesh position={[0, -0.25, 0]} castShadow>
-              <boxGeometry args={[0.12, 0.5, 0.12]} />
+          {/* Legs - Left */}
+          <group ref={leftUpperLegRef} position={[-0.08, 0.8, 0]}>
+            <mesh position={[0, -0.2, 0]} castShadow>
+              <boxGeometry args={[0.12, 0.4, 0.12]} />
               <meshStandardMaterial color={color} />
             </mesh>
+            <group ref={leftLowerLegRef} position={[0, -0.4, 0]}>
+              <mesh position={[0, -0.2, 0]} castShadow>
+                <boxGeometry args={[0.1, 0.4, 0.1]} />
+                <meshStandardMaterial color={color} />
+              </mesh>
+              <mesh position={[0, -0.42, 0.05]} castShadow>
+                <boxGeometry args={[0.12, 0.06, 0.2]} />
+                <meshStandardMaterial color={color} />
+              </mesh>
+            </group>
           </group>
 
-          {/* Eyes for orientation */}
-          <group position={[0, 1.7, 0.15]}>
-            <mesh position={[-0.08, 0, 0]}>
-              <sphereGeometry args={[0.04, 8, 8]} />
-              <meshBasicMaterial color="white" />
-            </mesh>
-            <mesh position={[0.08, 0, 0]}>
-              <sphereGeometry args={[0.04, 8, 8]} />
-              <meshBasicMaterial color="white" />
-            </mesh>
-          </group>
-
-          {/* Legs */}
-          <group position={[-0.15, 0.75, 0]} ref={leftLegRef}>
-            <mesh position={[0, -0.35, 0]} castShadow>
-              <boxGeometry args={[0.15, 0.7, 0.15]} />
+          {/* Legs - Right */}
+          <group ref={rightUpperLegRef} position={[0.08, 0.8, 0]}>
+            <mesh position={[0, -0.2, 0]} castShadow>
+              <boxGeometry args={[0.12, 0.4, 0.12]} />
               <meshStandardMaterial color={color} />
             </mesh>
-          </group>
-
-          <group position={[0.15, 0.75, 0]} ref={rightLegRef}>
-            <mesh position={[0, -0.35, 0]} castShadow>
-              <boxGeometry args={[0.15, 0.7, 0.15]} />
-              <meshStandardMaterial color={color} />
-            </mesh>
+            <group ref={rightLowerLegRef} position={[0, -0.4, 0]}>
+              <mesh position={[0, -0.2, 0]} castShadow>
+                <boxGeometry args={[0.1, 0.4, 0.1]} />
+                <meshStandardMaterial color={color} />
+              </mesh>
+              <mesh position={[0, -0.42, 0.05]} castShadow>
+                <boxGeometry args={[0.12, 0.06, 0.2]} />
+                <meshStandardMaterial color={color} />
+              </mesh>
+            </group>
           </group>
         </group>
       )}
