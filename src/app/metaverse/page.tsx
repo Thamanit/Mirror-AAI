@@ -98,6 +98,28 @@ export default function MetaversePage() {
     });
   };
 
+  const handleAddLedScreen = (name: string) => {
+    const newScreen: MapItem = {
+      id: Date.now().toString(),
+      type: 'led_screen',
+      x: (Math.random() * 15) - 7.5,
+      z: (Math.random() * 15) - 7.5,
+      y: 3,
+      scale: 1,
+      name: name,
+      color: '#a855f7',
+      intensity: 1.5,
+      visible: true
+    };
+    
+    setItems(prev => [...prev, newScreen]);
+    
+    toast({
+      title: "LED Screen Deployed",
+      description: `${name} is now visible on the map.`,
+    });
+  };
+
   const handleUpdateItem = (id: string, updates: Partial<MapItem>) => {
     setItems(prev => prev.map(item => item.id === id ? { ...item, ...updates } : item));
   };
@@ -113,6 +135,7 @@ export default function MetaversePage() {
           onAddBuilding={handleAddBuilding} 
           onAddCobot={handleAddCobot}
           onAddAIAgent={handleAddAIAgent}
+          onAddLedScreen={handleAddLedScreen}
           items={items}
           onSelectItem={handleSelectItem}
           selectedItemId={selectedItemId}

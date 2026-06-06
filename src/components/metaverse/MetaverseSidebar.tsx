@@ -16,7 +16,8 @@ import {
   Eye,
   EyeOff,
   Square,
-  Cpu
+  Cpu,
+  Monitor
 } from "lucide-react"
 
 import {
@@ -52,6 +53,7 @@ interface MetaverseSidebarProps {
   onAddBuilding: (name: string) => void;
   onAddCobot: (name: string) => void;
   onAddAIAgent: (name: string) => void;
+  onAddLedScreen: (name: string) => void;
   items?: MapItem[];
   onSelectItem?: (id: string) => void;
   selectedItemId?: string | null;
@@ -61,6 +63,7 @@ export function MetaverseSidebar({
   onAddBuilding, 
   onAddCobot, 
   onAddAIAgent,
+  onAddLedScreen,
   items = [], 
   onSelectItem,
   selectedItemId 
@@ -73,6 +76,9 @@ export function MetaverseSidebar({
 
   const [newAIAgentName, setNewAIAgentName] = React.useState("")
   const [isAIAgentDialogOpen, setIsAIAgentDialogOpen] = React.useState(false)
+
+  const [newLedName, setNewLedName] = React.useState("")
+  const [isLedDialogOpen, setIsLedDialogOpen] = React.useState(false)
 
   const handleCreateBuilding = () => {
     if (newBuildingName.trim()) {
@@ -95,6 +101,14 @@ export function MetaverseSidebar({
       onAddAIAgent(newAIAgentName)
       setNewAIAgentName("")
       setIsAIAgentDialogOpen(false)
+    }
+  }
+
+  const handleCreateLedScreen = () => {
+    if (newLedName.trim()) {
+      onAddLedScreen(newLedName)
+      setNewLedName("")
+      setIsLedDialogOpen(false)
     }
   }
 
@@ -226,6 +240,43 @@ export function MetaverseSidebar({
                   </DialogContent>
                 </Dialog>
               </SidebarMenuItem>
+
+              <SidebarMenuItem>
+                <Dialog open={isLedDialogOpen} onOpenChange={setIsLedDialogOpen}>
+                  <DialogTrigger asChild>
+                    <SidebarMenuButton tooltip="New Led Screen" className="text-purple-500 hover:text-purple-600 hover:bg-purple-50">
+                      <Monitor className="w-5 h-5" />
+                      <span>New Led Screen</span>
+                    </SidebarMenuButton>
+                  </DialogTrigger>
+                  <DialogContent className="rounded-3xl">
+                    <DialogHeader>
+                      <DialogTitle className="text-2xl font-headline">New LED Screen</DialogTitle>
+                      <DialogDescription>
+                        Add a rectangular LED display to your world.
+                      </DialogDescription>
+                    </DialogHeader>
+                    <div className="py-4">
+                      <div className="grid gap-2">
+                        <Label htmlFor="led-name">Screen Name</Label>
+                        <Input 
+                          id="led-name" 
+                          placeholder="e.g. Main Lobby Screen" 
+                          value={newLedName}
+                          onChange={(e) => setNewLedName(e.target.value)}
+                          className="rounded-xl"
+                          onKeyDown={(e) => e.key === 'Enter' && handleCreateLedScreen()}
+                        />
+                      </div>
+                    </div>
+                    <DialogFooter>
+                      <Button onClick={handleCreateLedScreen} className="w-full rounded-xl bg-purple-500 text-white h-12">
+                        Deploy LED Screen
+                      </Button>
+                    </DialogFooter>
+                  </DialogContent>
+                </Dialog>
+              </SidebarMenuItem>
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
@@ -249,6 +300,7 @@ export function MetaverseSidebar({
                       {item.type === 'building' ? <Home className="w-4 h-4 text-primary" /> : 
                        item.type === 'robot' ? <Bot className="w-4 h-4 text-secondary" /> : 
                        item.type === 'ai_agent' ? <Cpu className="w-4 h-4 text-orange-500" /> :
+                       item.type === 'led_screen' ? <Monitor className="w-4 h-4 text-purple-500" /> :
                        item.type === 'baseplate' ? <Square className="w-4 h-4 text-muted-foreground" /> :
                        <Users className="w-4 h-4 text-orange-500" />}
                       <span className="flex-1 truncate font-medium">{item.name}</span>

@@ -1,13 +1,13 @@
-
 "use client"
 
 import React, { useState, useEffect, Suspense, useRef, useMemo } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, PerspectiveCamera, Environment, ContactShadows, Float, Html } from '@react-three/drei';
-import { Bot, Zap, Settings, Upload, Ruler, Sun, X, RotateCw, MoveUp, Eye, EyeOff, Cpu, MousePointer2 } from 'lucide-react';
+import { Bot, Zap, Settings, Upload, Ruler, Sun, X, RotateCw, MoveUp, Eye, EyeOff, Cpu, MousePointer2, Monitor, Palette } from 'lucide-react';
 import * as THREE from 'three';
 import { AvatarModel } from './AvatarModel';
 import { Building, type MapItem } from './Building';
+import { LedScreen } from './LedScreen';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
@@ -576,6 +576,16 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
                 }}
               />
             );
+            if (item.type === 'led_screen') return (
+              <LedScreen 
+                key={item.id} 
+                item={item} 
+                onRightClick={(id) => {
+                  setIsCustomizingAvatar(false);
+                  onSelectItem?.(id);
+                }}
+              />
+            );
             return null;
           })}
 
@@ -591,7 +601,11 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
                 {isCustomizingAvatar && selectedItemId === '2' ? (
                   <><Settings className="w-5 h-5 text-primary" /> Avatar Settings</>
                 ) : (
-                  <><Settings className={`w-5 h-5 ${activeItem?.type === 'robot' ? 'text-secondary' : activeItem?.type === 'ai_agent' ? 'text-orange-500' : 'text-primary'}`} /> Edit Settings -{activeItem?.name}-</>
+                  <><Settings className={`w-5 h-5 ${
+                    activeItem?.type === 'robot' ? 'text-secondary' : 
+                    activeItem?.type === 'ai_agent' ? 'text-orange-500' : 
+                    activeItem?.type === 'led_screen' ? 'text-purple-500' : 'text-primary'
+                  }`} /> Settings -{activeItem?.name}-</>
                 )}
               </CardTitle>
               <Button 
@@ -697,6 +711,23 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
                       min={0} max={5} step={0.1}
                     />
                   </div>
+
+                  {activeItem?.type === 'led_screen' && (
+                    <div className="space-y-4">
+                      <Label className="flex items-center gap-2 font-bold"><Palette className="w-4 h-4 text-purple-500" /> Screen Color</Label>
+                      <div className="grid grid-cols-5 gap-2">
+                        {['#a855f7', '#3b82f6', '#10b981', '#f59e0b', '#ef4444'].map(c => (
+                          <button 
+                            key={c}
+                            className={`w-full aspect-square rounded-lg border-2 transition-transform active:scale-90 ${activeItem.color === c ? 'border-purple-500 scale-110' : 'border-transparent'}`}
+                            style={{ backgroundColor: c }}
+                            onClick={() => selectedItemId && onUpdateItem(selectedItemId, { color: c })}
+                          />
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
                   {(activeItem?.type === 'building' || activeItem?.type === 'ai_agent') && (
                     <div className="space-y-4">
                       <Label className="flex items-center gap-2 font-bold">
