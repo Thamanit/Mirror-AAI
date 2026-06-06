@@ -106,7 +106,6 @@ export function AvatarModel({
       
       if (leftUpperLegRef.current) {
         leftUpperLegRef.current.rotation.x = legSwing;
-        // Knee bend when leg is behind
         if (leftLowerLegRef.current) {
           leftLowerLegRef.current.rotation.x = legSwing < 0 ? Math.abs(legSwing) * 0.8 : 0.1;
         }
@@ -114,7 +113,6 @@ export function AvatarModel({
       
       if (rightUpperLegRef.current) {
         rightUpperLegRef.current.rotation.x = -legSwing;
-        // Knee bend when leg is behind
         if (rightLowerLegRef.current) {
           rightLowerLegRef.current.rotation.x = -legSwing < 0 ? Math.abs(legSwing) * 0.8 : 0.1;
         }
@@ -154,14 +152,12 @@ export function AvatarModel({
       reset(rightUpperArmRef, 0.1, 0, -0.1);
       reset(rightLowerArmRef, -0.2);
       
-      // Idle subtle breathing
       if (torsoRef.current && !isMoving) {
         torsoRef.current.scale.y = 1 + Math.sin(t * 2) * 0.01;
         torsoRef.current.position.y = 0.9 + Math.sin(t * 2) * 0.005;
       }
     }
 
-    // Jump / Fall pose
     if (!isGrounded) {
       if (leftUpperLegRef.current) leftUpperLegRef.current.rotation.x = THREE.MathUtils.lerp(leftUpperLegRef.current.rotation.x, -0.5, 0.1);
       if (rightUpperLegRef.current) rightUpperLegRef.current.rotation.x = THREE.MathUtils.lerp(rightUpperLegRef.current.rotation.x, 0.2, 0.1);
@@ -189,111 +185,103 @@ export function AvatarModel({
         </React.Suspense>
       ) : (
         <group ref={hipsRef}>
-          {/* Hips / Pelvis */}
+          {/* Hips - Slightly rounded box */}
           <mesh position={[0, 0.85, 0]} castShadow>
-            <boxGeometry args={[0.25, 0.15, 0.15]} />
-            <meshStandardMaterial color={color} />
+            <boxGeometry args={[0.25, 0.15, 0.18]} />
+            <meshStandardMaterial color={color} roughness={0.7} />
           </mesh>
 
           {/* Torso Chain */}
           <group ref={torsoRef} position={[0, 0.9, 0]}>
             <mesh position={[0, 0.25, 0]} castShadow>
-              <boxGeometry args={[0.3, 0.45, 0.18]} />
-              <meshStandardMaterial color={color} />
+              <capsuleGeometry args={[0.15, 0.3, 4, 8]} />
+              <meshStandardMaterial color={color} roughness={0.7} />
             </mesh>
 
-            {/* Neck & Head */}
+            {/* Neck & Round Head */}
             <group position={[0, 0.5, 0]}>
               <mesh position={[0, 0.05, 0]} castShadow>
-                <cylinderGeometry args={[0.04, 0.06, 0.1]} />
-                <meshStandardMaterial color={color} />
+                <cylinderGeometry args={[0.04, 0.05, 0.1, 8]} />
+                <meshStandardMaterial color={color} roughness={0.7} />
               </mesh>
-              <group ref={headRef} position={[0, 0.2, 0]}>
+              <group ref={headRef} position={[0, 0.25, 0]}>
                 <mesh castShadow>
-                  <boxGeometry args={[0.22, 0.25, 0.22]} />
-                  <meshStandardMaterial color={color} />
+                  <sphereGeometry args={[0.16, 16, 16]} />
+                  <meshStandardMaterial color={color} roughness={0.7} />
                 </mesh>
-                {/* Eyes */}
-                <mesh position={[-0.06, 0.05, 0.1]} castShadow>
-                  <boxGeometry args={[0.05, 0.02, 0.02]} />
+                {/* Eyes - Glowing dots for a techy look */}
+                <mesh position={[-0.06, 0.02, 0.12]} castShadow>
+                  <sphereGeometry args={[0.02, 8, 8]} />
                   <meshBasicMaterial color="white" />
                 </mesh>
-                <mesh position={[0.06, 0.05, 0.1]} castShadow>
-                  <boxGeometry args={[0.05, 0.02, 0.02]} />
+                <mesh position={[0.06, 0.02, 0.12]} castShadow>
+                  <sphereGeometry args={[0.02, 8, 8]} />
                   <meshBasicMaterial color="white" />
                 </mesh>
               </group>
             </group>
 
-            {/* Arms - Left */}
+            {/* Arms - Using Capsules for rounded joints */}
             <group ref={leftUpperArmRef} position={[-0.18, 0.4, 0]}>
               <mesh position={[0, -0.12, 0]} castShadow>
-                <boxGeometry args={[0.1, 0.25, 0.1]} />
-                <meshStandardMaterial color={color} />
+                <capsuleGeometry args={[0.045, 0.2, 4, 8]} />
+                <meshStandardMaterial color={color} roughness={0.7} />
               </mesh>
               <group ref={leftLowerArmRef} position={[0, -0.25, 0]}>
                 <mesh position={[0, -0.12, 0]} castShadow>
-                  <boxGeometry args={[0.08, 0.25, 0.08]} />
-                  <meshStandardMaterial color={color} />
-                </mesh>
-                <mesh position={[0, -0.28, 0]} castShadow>
-                  <boxGeometry args={[0.08, 0.08, 0.04]} />
-                  <meshStandardMaterial color={color} />
+                  <capsuleGeometry args={[0.04, 0.2, 4, 8]} />
+                  <meshStandardMaterial color={color} roughness={0.7} />
                 </mesh>
               </group>
             </group>
 
-            {/* Arms - Right */}
             <group ref={rightUpperArmRef} position={[0.18, 0.4, 0]}>
               <mesh position={[0, -0.12, 0]} castShadow>
-                <boxGeometry args={[0.1, 0.25, 0.1]} />
-                <meshStandardMaterial color={color} />
+                <capsuleGeometry args={[0.045, 0.2, 4, 8]} />
+                <meshStandardMaterial color={color} roughness={0.7} />
               </mesh>
               <group ref={rightLowerArmRef} position={[0, -0.25, 0]}>
                 <mesh position={[0, -0.12, 0]} castShadow>
-                  <boxGeometry args={[0.08, 0.25, 0.08]} />
-                  <meshStandardMaterial color={color} />
-                </mesh>
-                <mesh position={[0, -0.28, 0]} castShadow>
-                  <boxGeometry args={[0.08, 0.08, 0.04]} />
-                  <meshStandardMaterial color={color} />
+                  <capsuleGeometry args={[0.04, 0.2, 4, 8]} />
+                  <meshStandardMaterial color={color} roughness={0.7} />
                 </mesh>
               </group>
             </group>
           </group>
 
-          {/* Legs - Left */}
+          {/* Legs - Using Capsules for rounded joints */}
           <group ref={leftUpperLegRef} position={[-0.08, 0.8, 0]}>
             <mesh position={[0, -0.2, 0]} castShadow>
-              <boxGeometry args={[0.12, 0.4, 0.12]} />
-              <meshStandardMaterial color={color} />
+              <capsuleGeometry args={[0.055, 0.35, 4, 8]} />
+              <meshStandardMaterial color={color} roughness={0.7} />
             </mesh>
             <group ref={leftLowerLegRef} position={[0, -0.4, 0]}>
               <mesh position={[0, -0.2, 0]} castShadow>
-                <boxGeometry args={[0.1, 0.4, 0.1]} />
-                <meshStandardMaterial color={color} />
+                <capsuleGeometry args={[0.05, 0.35, 4, 8]} />
+                <meshStandardMaterial color={color} roughness={0.7} />
               </mesh>
-              <mesh position={[0, -0.42, 0.05]} castShadow>
-                <boxGeometry args={[0.12, 0.06, 0.2]} />
-                <meshStandardMaterial color={color} />
+              {/* Foot */}
+              <mesh position={[0, -0.4, 0.04]} castShadow>
+                <boxGeometry args={[0.1, 0.06, 0.18]} />
+                <meshStandardMaterial color={color} roughness={0.7} />
               </mesh>
             </group>
           </group>
 
-          {/* Legs - Right */}
           <group ref={rightUpperLegRef} position={[0.08, 0.8, 0]}>
             <mesh position={[0, -0.2, 0]} castShadow>
-              <boxGeometry args={[0.12, 0.4, 0.12]} />
-              <meshStandardMaterial color={color} />
+              <capsuleGeometry args={[0.055, 0.35, 4, 8]} />
+              <meshStandardMaterial color={color} roughness={0.7} />
             </mesh>
             <group ref={rightLowerLegRef} position={[0, -0.4, 0]}>
               <mesh position={[0, -0.2, 0]} castShadow>
-                <boxGeometry args={[0.1, 0.4, 0.1]} />
-                <meshStandardMaterial color={color} />
+                <capsuleGeometry args={[0.05, 0.35, 4, 8]} />
+                <meshStandardMaterial color={color} roughness={0.7} />
               </mesh>
-              <mesh position={[0, -0.42, 0.05]} castShadow>
-                <boxGeometry args={[0.12, 0.06, 0.2]} />
-                <meshStandardMaterial color={color} />
+              {/* Foot */}
+              <mesh position={[0, -0.4, 0.04]} castShadow>
+                <boxGeometry args={[0.1, 0.06, 0.18]} />
+                <meshStandardMaterial color={color} roughness={0.7} />
               </mesh>
             </group>
           </group>
