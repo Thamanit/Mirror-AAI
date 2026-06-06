@@ -2,6 +2,7 @@
 "use client"
 
 import React, { useEffect, useState, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import { Monitor, Camera, Share2, FileVideo } from 'lucide-react';
 import * as THREE from 'three';
@@ -19,7 +20,6 @@ export function LedScreen({ item, onRightClick }: LedScreenProps) {
   const streamRef = useRef<MediaStream | null>(null);
 
   useEffect(() => {
-    // Cleanup function for streams and textures
     return () => {
       if (streamRef.current) {
         streamRef.current.getTracks().forEach(track => track.stop());
@@ -33,7 +33,6 @@ export function LedScreen({ item, onRightClick }: LedScreenProps) {
 
   useEffect(() => {
     const handleMedia = async () => {
-      // Clear previous states
       if (streamRef.current) {
         streamRef.current.getTracks().forEach(track => track.stop());
         streamRef.current = null;
@@ -43,10 +42,12 @@ export function LedScreen({ item, onRightClick }: LedScreenProps) {
 
       try {
         if (item.mediaSource === 'webcam') {
+          console.log("Requesting Webcam Access...");
           const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
           streamRef.current = stream;
           setupVideo(stream);
         } else if (item.mediaSource === 'share') {
+          console.log("Requesting Screen Share...");
           const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
           streamRef.current = stream;
           setupVideo(stream);
@@ -80,16 +81,29 @@ export function LedScreen({ item, onRightClick }: LedScreenProps) {
         video.srcObject = source;
       }
       
-      video.play().catch(console.error);
+      video.play().then(() => {
+        console.log("Video playing successfully");
+      }).catch(console.error);
+      
       videoRef.current = video;
 
       const texture = new THREE.VideoTexture(video);
       texture.colorSpace = THREE.SRGBColorSpace;
+      texture.minFilter = THREE.LinearFilter;
+      texture.magFilter = THREE.LinearFilter;
+      texture.generateMipmaps = false;
+      
       setVideoTexture(texture);
     };
 
     handleMedia();
   }, [item.mediaSource, item.mediaUrl]);
+
+  useFrame(() => {
+    if (videoTexture) {
+      videoTexture.needsUpdate = true;
+    }
+  });
 
   if (item.visible === false) return null;
 
@@ -131,8 +145,8 @@ export function LedScreen({ item, onRightClick }: LedScreenProps) {
           map={videoTexture || imageTexture || null}
           emissive={(!videoTexture && !imageTexture) ? item.color : "white"}
           emissiveMap={videoTexture || imageTexture || null}
-          emissiveIntensity={brightness}
-          toneMapped={false}
+          emissiveIntensity={brightness > 1.2 && (videoTexture || imageTexture) ? 1.2 : brightness}
+          toneMapped={true}
           roughness={0.1}
           metalness={0.2}
           side={THREE.DoubleSide}
