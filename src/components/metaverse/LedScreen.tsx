@@ -29,20 +29,16 @@ export function LedScreen({ item, onRightClick }: LedScreenProps) {
         onRightClick(item.id);
       }}
     >
-      {/* Screen Frame */}
-      <mesh castShadow receiveShadow>
-        <boxGeometry args={[scale * 4, scale * 2.2, 0.2]} />
-        <meshStandardMaterial color="#111111" metalness={0.8} roughness={0.2} />
-      </mesh>
-
-      {/* Screen Display Area */}
-      <mesh position={[0, 0, 0.11]}>
-        <planeGeometry args={[scale * 3.8, scale * 2]} />
+      {/* Screen Display Area - Now full width without black frame */}
+      <mesh position={[0, 0, 0]} castShadow receiveShadow>
+        <boxGeometry args={[scale * 4, scale * 2.2, 0.05]} />
         <meshStandardMaterial 
           color={item.color} 
           emissive={item.color}
           emissiveIntensity={brightness * 2}
           toneMapped={false}
+          roughness={0.1}
+          metalness={0.2}
         />
       </mesh>
 
