@@ -17,6 +17,7 @@ export interface MapItem {
   color: string;
   intensity?: number;
   modelUrl?: string | null;
+  mediaUrl?: string | null;
   visible?: boolean;
   shape?: 'square' | 'circle' | 'sphere' | 'curve';
   mediaSource?: 'file' | 'webcam' | 'share';

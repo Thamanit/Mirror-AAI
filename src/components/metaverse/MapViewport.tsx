@@ -1,9 +1,10 @@
+
 "use client"
 
 import React, { useState, useEffect, Suspense, useRef, useMemo } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, PerspectiveCamera, Environment, ContactShadows, Float, Html } from '@react-three/drei';
-import { Bot, Zap, Settings, Upload, Ruler, Sun, X, RotateCw, MoveUp, Eye, EyeOff, Cpu, MousePointer2, Monitor, Palette, Share2, Camera, LayoutPanelTop } from 'lucide-react';
+import { Bot, Zap, Settings, Upload, Ruler, Sun, X, RotateCw, MoveUp, Eye, EyeOff, Cpu, MousePointer2, Monitor, Palette, Share2, Camera, LayoutPanelTop, FileVideo } from 'lucide-react';
 import * as THREE from 'three';
 import { AvatarModel } from './AvatarModel';
 import { Building, type MapItem } from './Building';
@@ -474,6 +475,18 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
     }
   };
 
+  const handleMediaFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file && selectedItemId) {
+      const url = URL.createObjectURL(file);
+      onUpdateItem(selectedItemId, { mediaUrl: url, mediaSource: 'file' });
+      toast({
+        title: "Media Uploaded",
+        description: "Your file is now playing on the screen.",
+      });
+    }
+  };
+
   const activeItem = items.find(i => i.id === selectedItemId);
 
   if (!mounted) return <div className="w-full h-full bg-[#E8E1F0]" />;
@@ -709,14 +722,27 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
                           <Share2 className="w-4 h-4" /> Media Source
                         </Label>
                         <div className="grid grid-cols-2 gap-2">
-                          <Button 
-                            variant={activeItem.mediaSource === 'file' ? "default" : "outline"}
-                            className="flex flex-col h-16 gap-1 rounded-xl"
-                            onClick={() => selectedItemId && onUpdateItem(selectedItemId, { mediaSource: 'file' })}
-                          >
-                            <LayoutPanelTop className="w-4 h-4" />
-                            <span className="text-[10px]">Media File</span>
-                          </Button>
+                          <div className="relative">
+                            <input 
+                              type="file" 
+                              accept="image/png, image/jpeg, video/mp4" 
+                              onChange={handleMediaFileUpload} 
+                              className="hidden" 
+                              id="media-file-upload" 
+                            />
+                            <label htmlFor="media-file-upload" className="w-full">
+                              <Button 
+                                asChild
+                                variant={activeItem.mediaSource === 'file' ? "default" : "outline"}
+                                className="flex flex-col h-16 gap-1 rounded-xl w-full cursor-pointer"
+                              >
+                                <div>
+                                  <FileVideo className="w-4 h-4" />
+                                  <span className="text-[10px]">Media File</span>
+                                </div>
+                              </Button>
+                            </label>
+                          </div>
                           <Button 
                             variant={activeItem.mediaSource === 'webcam' ? "default" : "outline"}
                             className="flex flex-col h-16 gap-1 rounded-xl"

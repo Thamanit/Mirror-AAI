@@ -1,9 +1,10 @@
 
 "use client"
 
-import React from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { Html } from '@react-three/drei';
-import { Monitor } from 'lucide-react';
+import { Monitor, Camera, Share2, FileVideo } from 'lucide-react';
+import * as THREE from 'three';
 import { MapItem } from './Building';
 
 interface LedScreenProps {
@@ -12,6 +13,84 @@ interface LedScreenProps {
 }
 
 export function LedScreen({ item, onRightClick }: LedScreenProps) {
+  const [videoTexture, setVideoTexture] = useState<THREE.VideoTexture | null>(null);
+  const [imageTexture, setImageTexture] = useState<THREE.Texture | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
+  useEffect(() => {
+    // Cleanup function for streams and textures
+    return () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop());
+      }
+      if (videoRef.current) {
+        videoRef.current.pause();
+        videoRef.current.srcObject = null;
+      }
+    };
+  }, []);
+
+  useEffect(() => {
+    const handleMedia = async () => {
+      // Clear previous states
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop());
+        streamRef.current = null;
+      }
+      setVideoTexture(null);
+      setImageTexture(null);
+
+      try {
+        if (item.mediaSource === 'webcam') {
+          const stream = await navigator.mediaDevices.getUserMedia({ video: true, audio: false });
+          streamRef.current = stream;
+          setupVideo(stream);
+        } else if (item.mediaSource === 'share') {
+          const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+          streamRef.current = stream;
+          setupVideo(stream);
+        } else if (item.mediaSource === 'file' && item.mediaUrl) {
+          const isVideo = item.mediaUrl.toLowerCase().endsWith('.mp4') || item.mediaUrl.startsWith('data:video');
+          if (isVideo) {
+            setupVideo(item.mediaUrl);
+          } else {
+            const loader = new THREE.TextureLoader();
+            loader.load(item.mediaUrl, (tex) => {
+              tex.colorSpace = THREE.SRGBColorSpace;
+              setImageTexture(tex);
+            });
+          }
+        }
+      } catch (err) {
+        console.error("Failed to acquire media:", err);
+      }
+    };
+
+    const setupVideo = (source: MediaStream | string) => {
+      const video = document.createElement('video');
+      video.muted = true;
+      video.loop = true;
+      video.playsInline = true;
+      video.crossOrigin = "anonymous";
+      
+      if (typeof source === 'string') {
+        video.src = source;
+      } else {
+        video.srcObject = source;
+      }
+      
+      video.play().catch(console.error);
+      videoRef.current = video;
+
+      const texture = new THREE.VideoTexture(video);
+      texture.colorSpace = THREE.SRGBColorSpace;
+      setVideoTexture(texture);
+    };
+
+    handleMedia();
+  }, [item.mediaSource, item.mediaUrl]);
+
   if (item.visible === false) return null;
 
   const scale = item.scale ?? 1;
@@ -48,19 +127,24 @@ export function LedScreen({ item, onRightClick }: LedScreenProps) {
       <mesh position={[0, 0, 0]} castShadow receiveShadow>
         {renderGeometry()}
         <meshStandardMaterial 
-          color={item.color} 
-          emissive={item.color}
-          emissiveIntensity={brightness * 2}
+          color={(!videoTexture && !imageTexture) ? item.color : "white"} 
+          map={videoTexture || imageTexture || null}
+          emissive={(!videoTexture && !imageTexture) ? item.color : "white"}
+          emissiveMap={videoTexture || imageTexture || null}
+          emissiveIntensity={brightness}
           toneMapped={false}
           roughness={0.1}
           metalness={0.2}
-          side={2} // DoubleSide for curve
+          side={THREE.DoubleSide}
         />
       </mesh>
 
       <Html position={[0, scale * 1.8, 0]} center>
         <div className="bg-purple-900/90 border-2 border-purple-400 text-white px-2 py-1 rounded-lg text-[10px] font-bold flex items-center gap-1 shadow-2xl pointer-events-none select-none backdrop-blur-md">
-          <Monitor className="w-3 h-3" />
+          {item.mediaSource === 'webcam' ? <Camera className="w-3 h-3" /> : 
+           item.mediaSource === 'share' ? <Share2 className="w-3 h-3" /> : 
+           item.mediaSource === 'file' ? <FileVideo className="w-3 h-3" /> :
+           <Monitor className="w-3 h-3" />}
           LED: {item.name}
         </div>
       </Html>
