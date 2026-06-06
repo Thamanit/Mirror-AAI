@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { Suspense, useMemo, useState } from 'react';
@@ -17,6 +18,8 @@ export interface MapItem {
   intensity?: number;
   modelUrl?: string | null;
   visible?: boolean;
+  shape?: 'square' | 'circle' | 'sphere' | 'curve';
+  mediaSource?: 'file' | 'webcam' | 'share';
 }
 
 function FBXModel({ url, scale, onLoaded }: { url: string, scale: number, onLoaded: (height: number) => void }) {

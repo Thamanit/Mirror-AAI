@@ -1,9 +1,10 @@
+
 "use client"
 
 import React, { useState, useEffect, Suspense, useRef, useMemo } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { OrbitControls, PerspectiveCamera, Environment, ContactShadows, Float, Html } from '@react-three/drei';
-import { Bot, Zap, Settings, Upload, Ruler, Sun, X, RotateCw, MoveUp, Eye, EyeOff, Cpu, MousePointer2, Monitor, Palette } from 'lucide-react';
+import { Bot, Zap, Settings, Upload, Ruler, Sun, X, RotateCw, MoveUp, Eye, EyeOff, Cpu, MousePointer2, Monitor, Palette, Share2, Camera, LayoutPanelTop } from 'lucide-react';
 import * as THREE from 'three';
 import { AvatarModel } from './AvatarModel';
 import { Building, type MapItem } from './Building';
@@ -12,8 +13,9 @@ import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Input } from '@/components/ui/input';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { Card, CardHeader, CardTitle, CardContent } from '@/components/card';
 import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 
 function Player({ 
   item, 
@@ -317,14 +319,12 @@ function AIAgent({
     let newY = item.y ?? 0;
     let newRotation = item.rotation ?? 0;
 
-    // Auto-rotation based on movement
     if (dx !== 0 || dz !== 0) {
       const targetRotation = Math.atan2(dx, dz);
       newRotation = THREE.MathUtils.lerp(newRotation, targetRotation, 0.15);
       changed = true;
     }
 
-    // Jump Logic
     if (keys.current['0'] && isGrounded) {
       velocity.current.y = JUMP_FORCE;
       setIsGrounded(false);
@@ -334,7 +334,6 @@ function AIAgent({
     velocity.current.y -= GRAVITY;
     newY += velocity.current.y;
 
-    // Simple ground check
     if (newY <= 0) {
       newY = 0;
       velocity.current.y = 0;
@@ -343,7 +342,6 @@ function AIAgent({
       setIsGrounded(false);
     }
 
-    // Explicit vertical controls (7 and 9)
     if (keys.current['9']) { newY += step; changed = true; }
     if (keys.current['7']) { newY -= step; changed = true; }
 
@@ -416,7 +414,6 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
     setMounted(true);
   }, []);
 
-  // Keyboard controls for editing selected items (WASD for buildings/props)
   useEffect(() => {
     if (!selectedItemId || selectedItemId === '2') return;
 
@@ -427,7 +424,6 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
       const currentItem = items.find(i => i.id === selectedItemId);
       if (!currentItem) return;
 
-      // Skip generic updates if it's an AI Agent (handled in AIAgent Component)
       if (currentItem.type === 'ai_agent' && ['8','4','5','6','9','7','0'].includes(key)) return;
 
       let newX = currentItem.x;
@@ -595,17 +591,17 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
 
       {(isCustomizingAvatar || (selectedItemId && (selectedItemId !== '2'))) && (
         <div className="absolute bottom-24 right-6 w-80 z-50 animate-in fade-in slide-in-from-right-4">
-          <Card className="rounded-3xl shadow-2xl border-2 backdrop-blur-xl bg-card/95 overflow-hidden">
-            <CardHeader className="p-4 border-b flex flex-row items-center justify-between">
+          <Card className="rounded-3xl shadow-2xl border-2 backdrop-blur-xl bg-card/95 overflow-hidden max-h-[70vh] flex flex-col">
+            <CardHeader className="p-4 border-b flex flex-row items-center justify-between shrink-0">
               <CardTitle className="text-lg font-headline font-bold flex items-center gap-2">
                 {isCustomizingAvatar && selectedItemId === '2' ? (
                   <><Settings className="w-5 h-5 text-primary" /> Avatar Settings</>
                 ) : (
-                  <><Settings className={`w-5 h-5 ${
+                  <><Settings className={cn("w-5 h-5", 
                     activeItem?.type === 'robot' ? 'text-secondary' : 
                     activeItem?.type === 'ai_agent' ? 'text-orange-500' : 
                     activeItem?.type === 'led_screen' ? 'text-purple-500' : 'text-primary'
-                  }`} /> Settings -{activeItem?.name}-</>
+                  )} /> Settings -{activeItem?.name}-</>
                 )}
               </CardTitle>
               <Button 
@@ -620,7 +616,7 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
                 <X className="w-4 h-4" />
               </Button>
             </CardHeader>
-            <CardContent className="p-5 space-y-6">
+            <CardContent className="p-5 space-y-6 overflow-y-auto">
               {isCustomizingAvatar && selectedItemId === '2' ? (
                 <>
                   <div className="space-y-4">
@@ -680,6 +676,69 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
                       min={0.5} max={10} step={0.1}
                     />
                   </div>
+                  
+                  {activeItem?.type === 'led_screen' && (
+                    <>
+                      <div className="space-y-4">
+                        <Label className="flex items-center gap-2 font-bold text-purple-600 uppercase text-[10px] tracking-widest">
+                          <LayoutPanelTop className="w-4 h-4" /> Screen Shape
+                        </Label>
+                        <div className="grid grid-cols-2 gap-2">
+                          {[
+                            { id: 'square', label: 'Square' },
+                            { id: 'circle', label: 'Circle' },
+                            { id: 'sphere', label: 'Sphere' },
+                            { id: 'curve', label: 'Curve' }
+                          ].map((shape) => (
+                            <Button 
+                              key={shape.id}
+                              variant={activeItem.shape === shape.id ? "default" : "outline"}
+                              className={cn(
+                                "h-11 rounded-xl text-xs font-bold transition-all",
+                                activeItem.shape === shape.id && "bg-purple-600 hover:bg-purple-700 shadow-lg shadow-purple-200"
+                              )}
+                              onClick={() => selectedItemId && onUpdateItem(selectedItemId, { shape: shape.id as any })}
+                            >
+                              {shape.label}
+                            </Button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="space-y-4">
+                        <Label className="flex items-center gap-2 font-bold text-purple-600 uppercase text-[10px] tracking-widest">
+                          <Share2 className="w-4 h-4" /> Media Source
+                        </Label>
+                        <div className="grid grid-cols-2 gap-2">
+                          <Button 
+                            variant={activeItem.mediaSource === 'file' ? "default" : "outline"}
+                            className="flex flex-col h-16 gap-1 rounded-xl"
+                            onClick={() => selectedItemId && onUpdateItem(selectedItemId, { mediaSource: 'file' })}
+                          >
+                            <LayoutPanelTop className="w-4 h-4" />
+                            <span className="text-[10px]">Media File</span>
+                          </Button>
+                          <Button 
+                            variant={activeItem.mediaSource === 'webcam' ? "default" : "outline"}
+                            className="flex flex-col h-16 gap-1 rounded-xl"
+                            onClick={() => selectedItemId && onUpdateItem(selectedItemId, { mediaSource: 'webcam' })}
+                          >
+                            <Camera className="w-4 h-4" />
+                            <span className="text-[10px]">Webcam</span>
+                          </Button>
+                          <Button 
+                            variant={activeItem.mediaSource === 'share' ? "default" : "outline"}
+                            className="col-span-2 flex flex-row h-12 gap-2 rounded-xl"
+                            onClick={() => selectedItemId && onUpdateItem(selectedItemId, { mediaSource: 'share' })}
+                          >
+                            <Monitor className="w-4 h-4" />
+                            <span className="text-[10px]">Share Screen</span>
+                          </Button>
+                        </div>
+                      </div>
+                    </>
+                  )}
+
                   <div className="space-y-4">
                     <div className="flex items-center justify-between">
                       <Label className="flex items-center gap-2 font-bold"><Sun className="w-4 h-4 text-primary" /> Brightness / Visibility</Label>
@@ -712,21 +771,22 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
                     />
                   </div>
 
-                  {activeItem?.type === 'led_screen' && (
-                    <div className="space-y-4">
-                      <Label className="flex items-center gap-2 font-bold"><Palette className="w-4 h-4 text-purple-500" /> Screen Color</Label>
-                      <div className="grid grid-cols-5 gap-2">
-                        {['#a855f7', '#3b82f6', '#10b981', '#f59e0b', '#ef4444'].map(c => (
-                          <button 
-                            key={c}
-                            className={`w-full aspect-square rounded-lg border-2 transition-transform active:scale-90 ${activeItem.color === c ? 'border-purple-500 scale-110' : 'border-transparent'}`}
-                            style={{ backgroundColor: c }}
-                            onClick={() => selectedItemId && onUpdateItem(selectedItemId, { color: c })}
-                          />
-                        ))}
-                      </div>
+                  <div className="space-y-4">
+                    <Label className="flex items-center gap-2 font-bold"><Palette className="w-4 h-4 text-primary" /> Color / Theme</Label>
+                    <div className="grid grid-cols-5 gap-2">
+                      {['#a855f7', '#3b82f6', '#10b981', '#f59e0b', '#ef4444'].map(c => (
+                        <button 
+                          key={c}
+                          className={cn(
+                            "w-full aspect-square rounded-lg border-2 transition-transform active:scale-90",
+                            activeItem?.color === c ? 'border-primary scale-110 shadow-lg' : 'border-transparent'
+                          )}
+                          style={{ backgroundColor: c }}
+                          onClick={() => selectedItemId && onUpdateItem(selectedItemId, { color: c })}
+                        />
+                      ))}
                     </div>
-                  )}
+                  </div>
 
                   {(activeItem?.type === 'building' || activeItem?.type === 'ai_agent') && (
                     <div className="space-y-4">
@@ -748,53 +808,9 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
                     </div>
                   )}
 
-                  {activeItem?.type === 'ai_agent' && (
-                    <div className="space-y-4">
-                      <Button className="w-full bg-orange-500 hover:bg-orange-600 text-white rounded-xl gap-2 h-11">
-                        <MousePointer2 className="w-4 h-4" />
-                        Add AI Agents Control
-                      </Button>
-                      <div className="p-3 bg-orange-50 rounded-xl border border-orange-200">
-                        <p className="text-[10px] font-bold text-orange-700 uppercase mb-1">AI Agent Controls</p>
-                        <div className="grid grid-cols-2 gap-2">
-                           <p className="text-[11px] text-muted-foreground">
-                            <kbd className="bg-muted px-1 rounded">8</kbd> <kbd className="bg-muted px-1 rounded">4</kbd> <kbd className="bg-muted px-1 rounded">5</kbd> <kbd className="bg-muted px-1 rounded">6</kbd> Walk
-                          </p>
-                          <p className="text-[11px] text-muted-foreground">
-                            <kbd className="bg-muted px-1 rounded">0</kbd> Jump
-                          </p>
-                          <p className="text-[11px] text-muted-foreground">
-                            <kbd className="bg-muted px-1 rounded">9</kbd> <kbd className="bg-muted px-1 rounded">7</kbd> Up/Down
-                          </p>
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {activeItem?.type !== 'ai_agent' && (
-                    <div className="p-3 bg-primary/5 rounded-xl border border-primary/20">
-                      <p className="text-[10px] font-bold text-primary uppercase mb-1">Editing Tips</p>
-                      <div className="space-y-1">
-                        <p className="text-[11px] text-muted-foreground flex items-center gap-1">
-                          <kbd className="bg-muted px-1 rounded text-[9px]">W</kbd>
-                          <kbd className="bg-muted px-1 rounded text-[9px]">A</kbd>
-                          <kbd className="bg-muted px-1 rounded text-[9px]">S</kbd>
-                          <kbd className="bg-muted px-1 rounded text-[9px]">D</kbd> Move
-                        </p>
-                        <p className="text-[11px] text-muted-foreground flex items-center gap-1">
-                          <kbd className="bg-muted px-1 rounded text-[9px]">E</kbd>
-                          <kbd className="bg-muted px-1 rounded text-[9px]">Q</kbd> Up/Down
-                        </p>
-                        <p className="text-[11px] text-muted-foreground flex items-center gap-1">
-                          <kbd className="bg-muted px-1 rounded text-[9px]">+</kbd>
-                          <kbd className="bg-muted px-1 rounded text-[9px]">-</kbd> Rotate
-                        </p>
-                      </div>
-                    </div>
-                  )}
                   <Button 
                     onClick={() => onSelectItem?.(null)} 
-                    className="w-full rounded-xl bg-secondary hover:bg-secondary/90 text-white"
+                    className="w-full rounded-xl bg-secondary hover:bg-secondary/90 text-white mt-4"
                   >
                     Close Panel
                   </Button>
