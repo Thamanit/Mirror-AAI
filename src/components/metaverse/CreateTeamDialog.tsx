@@ -24,7 +24,7 @@ import { sendInviteEmail } from '@/app/actions/team';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 interface CreateTeamDialogProps {
-  children: React.Node;
+  children: React.ReactNode;
 }
 
 export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
@@ -68,19 +68,9 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
         setEmail("");
       } else {
         setLastError(result.error || "เกิดข้อผิดพลาดที่ไม่ทราบสาเหตุ");
-        toast({
-          title: "ส่งคำเชิญไม่สำเร็จ",
-          description: result.error,
-          variant: "destructive",
-        });
       }
     } catch (error) {
-      setLastError("ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้");
-      toast({
-        title: "เกิดข้อผิดพลาด",
-        description: "ไม่สามารถส่งคำเชิญได้ในขณะนี้",
-        variant: "destructive",
-      });
+      setLastError("ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต");
     } finally {
       setIsInviting(false);
     }
@@ -88,15 +78,10 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
 
   const fillEmailFromSuggestion = (suggestion: typeof suggestedInvites[0]) => {
     setEmail(suggestion.email);
-    toast({
-      title: "เลือกเพื่อนแล้ว",
-      description: `กรอกอีเมลของ ${suggestion.name} เรียบร้อย`,
-      duration: 2000,
-    });
   };
 
   return (
-    <Dialog onOpenChange={() => setLastError(null)}>
+    <Dialog onOpenChange={(open) => { if (!open) setLastError(null); }}>
       <DialogTrigger asChild>
         {children}
       </DialogTrigger>
@@ -115,9 +100,9 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
           </div>
 
           {lastError && (
-            <Alert variant="destructive" className="rounded-2xl bg-destructive/5 border-destructive/20 text-destructive">
+            <Alert variant="destructive" className="rounded-2xl bg-destructive/5 border-destructive/20 text-destructive animate-in fade-in slide-in-from-top-2">
               <AlertCircle className="h-4 w-4" />
-              <AlertTitle className="font-bold">ตรวจสอบการตั้งค่า</AlertTitle>
+              <AlertTitle className="font-bold">เกิดข้อผิดพลาด</AlertTitle>
               <AlertDescription className="text-xs">
                 {lastError}
               </AlertDescription>

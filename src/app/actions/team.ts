@@ -8,28 +8,28 @@ import { Resend } from 'resend';
  * โดยใช้บริการของ Resend
  */
 
-// ตรวจสอบ API Key ก่อนเริ่มการทำงาน
-const apiKey = process.env.RESEND_API_KEY;
-const resend = apiKey ? new Resend(apiKey) : null;
-
 export async function sendInviteEmail(email: string) {
-  if (!resend) {
-    console.error('RESEND_API_KEY is missing in .env file');
+  const apiKey = process.env.RESEND_API_KEY;
+
+  if (!apiKey) {
+    console.error('RESEND_API_KEY is missing');
     return { 
       success: false, 
-      error: 'ระบบยังไม่ได้ตั้งค่า RESEND_API_KEY ในไฟล์ .env กรุณาไปที่ Resend.com เพื่อรับคีย์มาใส่ครับ' 
+      error: 'ยังไม่ได้ตั้งค่า RESEND_API_KEY ในไฟล์ .env กรุณาตรวจสอบการตั้งค่าโปรเจกต์ครับ' 
     };
   }
 
   if (!email || !email.includes('@')) {
-    return { success: false, error: 'ที่อยู่อีเมลไม่ถูกต้อง' };
+    return { success: false, error: 'รูปแบบที่อยู่อีเมลไม่ถูกต้อง' };
   }
 
+  const resend = new Resend(apiKey);
+  
   // ข้อมูลเจ้าของ Map
   const ownerEmail = 'tricharoen.cm@gmail.com';
   const mapId = 'meta-kyoto-01'; 
   
-  // ลิงก์สำหรับเข้าสู่ Map (ในระบบจำลอง)
+  // ลิงก์สำหรับเข้าสู่ Map
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:9002';
   const inviteLink = `${appUrl}/metaverse?join=${mapId}`;
 
@@ -78,12 +78,18 @@ export async function sendInviteEmail(email: string) {
 
     if (error) {
       console.error('Resend API Error:', error);
-      return { success: false, error: `Resend Error: ${error.message}` };
+      // กรณีใช้ Free Tier ของ Resend จะส่งได้แค่หาตัวเองเท่านั้น หากส่งหาผู้อื่นต้องเพิ่ม Domain หรือ Verify อีเมลก่อน
+      return { 
+        success: false, 
+        error: error.message.includes('authorized') 
+          ? 'Resend Free Tier: คุณต้องส่งคำเชิญไปยังอีเมลที่ใช้สมัคร Resend เท่านั้น หรือต้อง Verify Domain ก่อนครับ' 
+          : `Resend Error: ${error.message}` 
+      };
     }
 
     return { success: true, data };
   } catch (err: any) {
     console.error('Server Action Exception:', err);
-    return { success: false, error: 'ไม่สามารถเชื่อมต่อกับบริการส่งอีเมลได้' };
+    return { success: false, error: 'ไม่สามารถเชื่อมต่อกับบริการส่งอีเมลได้ กรุณาลองใหม่อีกครั้ง' };
   }
 }
