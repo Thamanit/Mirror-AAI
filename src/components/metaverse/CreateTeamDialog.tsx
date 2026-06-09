@@ -1,6 +1,6 @@
 "use client"
 
-import React from 'react';
+import React, { useState } from 'react';
 import { 
   Dialog, 
   DialogContent, 
@@ -17,13 +17,18 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Plus, Building2 } from 'lucide-react';
+import { Plus, Building2, Send } from 'lucide-react';
+import { useToast } from '@/hooks/use-toast';
 
 interface CreateTeamDialogProps {
   children: React.ReactNode;
 }
 
 export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
+  const { toast } = useToast();
+  const [email, setEmail] = useState("");
+  const [isInviting, setIsInviting] = useState(false);
+
   const suggestedInvites = [
     { name: 'thamanit', avatar: 'https://picsum.photos/seed/t1/40' },
     { name: 'พิเชษฐ์ บัวชุม', avatar: 'https://picsum.photos/seed/p1/40' },
@@ -32,6 +37,22 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
     { name: 'FANG', avatar: 'https://picsum.photos/seed/f1/40', color: 'bg-orange-200' },
     { name: 'LeuMatch AI', avatar: 'https://picsum.photos/seed/l1/40', color: 'bg-slate-400' },
   ];
+
+  const handleInvite = (inviteEmail: string) => {
+    if (!inviteEmail.trim()) return;
+    
+    setIsInviting(true);
+    // Simulate API call to grant access to the map
+    setTimeout(() => {
+      toast({
+        title: "ส่งคำเชิญสำเร็จ!",
+        description: `เปิดสิทธิ์ให้ ${inviteEmail} เข้าใช้งาน Map เรียบร้อยแล้ว`,
+        variant: "default",
+      });
+      setEmail("");
+      setIsInviting(false);
+    }, 1000);
+  };
 
   return (
     <Dialog>
@@ -49,17 +70,18 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
 
           <div className="space-y-4">
             <p className="text-sm text-foreground/80 leading-relaxed">
-              สร้างทีมได้ด้วย <span className="font-bold">. สำหรับธุรกิจ</span> ให้สมาชิกทีมได้รับสิทธิประโยชน์เหมือนๆ กัน และทำงานร่วมกันได้สะดวกขึ้น
+              สร้างทีมได้ด้วย <span className="font-bold">Mirror AAi สำหรับธุรกิจ</span> ให้สมาชิกทีมได้รับสิทธิประโยชน์เหมือนๆ กัน และทำงานร่วมกันได้สะดวกขึ้น
             </p>
           </div>
 
           {/* Invitation Section */}
           <div className="space-y-4">
-            <h3 className="font-bold text-lg">เชิญชวนคนอื่นๆ เลย</h3>
-            <div className="flex flex-wrap gap-2">
+            <h3 className="font-bold text-lg">เชิญชวนเพื่อนเข้าสู่ Map</h3>
+            <div className="flex flex-wrap gap-2 mb-4">
               {suggestedInvites.map((user, i) => (
                 <button 
                   key={i}
+                  onClick={() => handleInvite(user.name.toLowerCase() + "@example.com")}
                   className="flex items-center gap-2 pl-1 pr-3 py-1 bg-background border rounded-full hover:bg-muted transition-colors group"
                 >
                   <Avatar className="h-6 w-6">
@@ -73,10 +95,26 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
                 </button>
               ))}
             </div>
-            <Input 
-              placeholder="กรอกที่อยู่อีเมล..." 
-              className="h-14 rounded-2xl border-muted bg-muted/20 text-base px-6 focus-visible:ring-primary"
-            />
+            
+            <div className="relative">
+              <Input 
+                placeholder="กรอกที่อยู่อีเมลเพื่อน..." 
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && handleInvite(email)}
+                className="h-14 rounded-2xl border-muted bg-muted/20 text-base px-6 pr-16 focus-visible:ring-primary"
+              />
+              <Button 
+                onClick={() => handleInvite(email)}
+                disabled={isInviting || !email}
+                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-xl h-10 w-10 p-0 bg-primary"
+              >
+                <Send className="w-4 h-4 text-white" />
+              </Button>
+            </div>
+            <p className="text-[10px] text-muted-foreground text-center">
+              เพื่อนที่ได้รับคำเชิญจะสามารถเข้าร่วมดูและจัดการ Map นี้ร่วมกับคุณได้ทันที
+            </p>
           </div>
 
           {/* FAQ Accordion Section */}
@@ -92,7 +130,7 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
           </Accordion>
         </div>
         
-        {/* Side decorative bar if needed, mirroring the blue-ish tint in the screenshot */}
+        {/* Decorative bar */}
         <div className="absolute top-0 right-0 w-4 h-full bg-gradient-to-b from-blue-400 to-indigo-600 opacity-20" />
       </DialogContent>
     </Dialog>
