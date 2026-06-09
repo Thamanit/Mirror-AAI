@@ -24,7 +24,7 @@ import { sendInviteEmail } from '@/app/actions/team';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 interface CreateTeamDialogProps {
-  children: React.ReactNode;
+  children: React.Node;
 }
 
 export function CreateTeamDialog({ children }: CreateTeamDialogProps) {

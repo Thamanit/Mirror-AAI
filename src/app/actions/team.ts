@@ -29,8 +29,7 @@ export async function sendInviteEmail(email: string) {
   const ownerEmail = 'tricharoen.cm@gmail.com';
   const mapId = 'meta-kyoto-01'; 
   
-  // ลิงก์สำหรับเข้าสู่ Map
-  // ใน Studio/Local มักจะเป็น http://localhost:9002
+  // ลิงก์สำหรับเข้าสู่ Map (ในระบบจำลอง)
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:9002';
   const inviteLink = `${appUrl}/metaverse?join=${mapId}`;
 
