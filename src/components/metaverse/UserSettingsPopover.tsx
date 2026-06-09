@@ -1,6 +1,6 @@
 "use client"
 
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { 
   Settings, 
@@ -11,6 +11,9 @@ import {
   History, 
   Monitor, 
   LogOut,
+  Sun,
+  Moon,
+  Check
 } from 'lucide-react';
 import {
   Popover,
@@ -20,12 +23,44 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { cn } from "@/lib/utils";
 
 interface UserSettingsPopoverProps {
   children: React.ReactNode;
 }
 
+type ThemeMode = 'light' | 'dark' | 'system';
+
 export function UserSettingsPopover({ children }: UserSettingsPopoverProps) {
+  const [theme, setTheme] = useState<ThemeMode>('system');
+
+  // Load theme from localStorage on mount
+  useEffect(() => {
+    const savedTheme = localStorage.getItem('theme') as ThemeMode;
+    if (savedTheme) {
+      setTheme(savedTheme);
+      applyTheme(savedTheme);
+    }
+  }, []);
+
+  const applyTheme = (mode: ThemeMode) => {
+    const root = window.document.documentElement;
+    
+    if (mode === 'system') {
+      const systemTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      root.classList.toggle('dark', systemTheme === 'dark');
+    } else {
+      root.classList.toggle('dark', mode === 'dark');
+    }
+    
+    localStorage.setItem('theme', mode);
+  };
+
+  const handleThemeChange = (mode: ThemeMode) => {
+    setTheme(mode);
+    applyTheme(mode);
+  };
+
   return (
     <Popover>
       <PopoverTrigger asChild>
@@ -72,11 +107,42 @@ export function UserSettingsPopover({ children }: UserSettingsPopoverProps) {
             <Link href="/account">
               <MenuLink icon={<User className="w-5 h-5" />} label="บัญชีของคุณ" />
             </Link>
-            <MenuLink 
-              icon={<Contrast className="w-5 h-5" />} 
-              label="ธีม" 
-              rightElement={<ChevronRight className="w-4 h-4 text-muted-foreground" />} 
-            />
+            
+            <Popover>
+              <PopoverTrigger asChild>
+                <div className="px-4 py-2.5 flex items-center justify-between hover:bg-muted/80 cursor-pointer transition-colors group">
+                  <div className="flex items-center gap-3">
+                    <div className="text-muted-foreground group-hover:text-primary transition-colors">
+                      <Contrast className="w-5 h-5" />
+                    </div>
+                    <span className="text-sm font-medium">ธีม</span>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                </div>
+              </PopoverTrigger>
+              <PopoverContent className="w-48 p-2 rounded-2xl border-border/50 shadow-xl ml-2" side="right" align="start">
+                <div className="flex flex-col gap-1">
+                  <ThemeOption 
+                    icon={<Sun className="w-4 h-4" />} 
+                    label="สว่าง" 
+                    active={theme === 'light'} 
+                    onClick={() => handleThemeChange('light')}
+                  />
+                  <ThemeOption 
+                    icon={<Moon className="w-4 h-4" />} 
+                    label="มืด" 
+                    active={theme === 'dark'} 
+                    onClick={() => handleThemeChange('dark')}
+                  />
+                  <ThemeOption 
+                    icon={<Contrast className="w-4 h-4" />} 
+                    label="ซิงก์กับระบบ" 
+                    active={theme === 'system'} 
+                    onClick={() => handleThemeChange('system')}
+                  />
+                </div>
+              </PopoverContent>
+            </Popover>
           </div>
 
           <Separator className="my-1 opacity-50" />
@@ -129,5 +195,33 @@ function MenuLink({
       </div>
       {rightElement}
     </div>
+  );
+}
+
+function ThemeOption({ 
+  icon, 
+  label, 
+  active, 
+  onClick 
+}: { 
+  icon: React.ReactNode, 
+  label: string, 
+  active: boolean, 
+  onClick: () => void 
+}) {
+  return (
+    <button 
+      onClick={onClick}
+      className={cn(
+        "flex items-center justify-between px-3 py-2 rounded-xl text-sm transition-colors",
+        active ? "bg-primary/10 text-primary" : "hover:bg-muted"
+      )}
+    >
+      <div className="flex items-center gap-3">
+        {icon}
+        <span className="font-medium">{label}</span>
+      </div>
+      {active && <Check className="w-4 h-4" />}
+    </button>
   );
 }
