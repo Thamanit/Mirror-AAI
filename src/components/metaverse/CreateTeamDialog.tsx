@@ -54,6 +54,18 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
     }, 1000);
   };
 
+  const fillEmailFromSuggestion = (name: string) => {
+    // Simulate formatting as an email
+    const suggestedEmail = `${name.toLowerCase().replace(/\s+/g, '.')}@gmail.com`;
+    setEmail(suggestedEmail);
+    
+    toast({
+      title: "เลือกเพื่อนแล้ว",
+      description: `กรอกอีเมลของ ${name} ในช่องเรียบร้อย`,
+      duration: 2000,
+    });
+  };
+
   return (
     <Dialog>
       <DialogTrigger asChild>
@@ -81,8 +93,8 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
               {suggestedInvites.map((user, i) => (
                 <button 
                   key={i}
-                  onClick={() => handleInvite(user.name.toLowerCase() + "@example.com")}
-                  className="flex items-center gap-2 pl-1 pr-3 py-1 bg-background border rounded-full hover:bg-muted transition-colors group"
+                  onClick={() => fillEmailFromSuggestion(user.name)}
+                  className="flex items-center gap-2 pl-1 pr-3 py-1 bg-background border rounded-full hover:bg-muted hover:border-primary transition-all group"
                 >
                   <Avatar className="h-6 w-6">
                     <AvatarImage src={user.avatar} />
@@ -91,7 +103,7 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
                     </AvatarFallback>
                   </Avatar>
                   <span className="text-xs font-medium">{user.name}</span>
-                  <Plus className="w-3 h-3 text-muted-foreground group-hover:text-foreground" />
+                  <Plus className="w-3 h-3 text-muted-foreground group-hover:text-primary group-hover:rotate-90 transition-transform" />
                 </button>
               ))}
             </div>
@@ -102,12 +114,12 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && handleInvite(email)}
-                className="h-14 rounded-2xl border-muted bg-muted/20 text-base px-6 pr-16 focus-visible:ring-primary"
+                className="h-14 rounded-2xl border-muted bg-muted/20 text-base px-6 pr-16 focus-visible:ring-primary transition-all"
               />
               <Button 
                 onClick={() => handleInvite(email)}
                 disabled={isInviting || !email}
-                className="absolute right-2 top-1/2 -translate-y-1/2 rounded-xl h-10 w-10 p-0 bg-primary"
+                className={`absolute right-2 top-1/2 -translate-y-1/2 rounded-xl h-10 w-10 p-0 transition-all ${email ? 'bg-primary shadow-lg scale-100' : 'bg-muted scale-95'}`}
               >
                 <Send className="w-4 h-4 text-white" />
               </Button>
