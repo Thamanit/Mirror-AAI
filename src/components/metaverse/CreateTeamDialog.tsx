@@ -1,7 +1,7 @@
 
 "use client"
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   Dialog, 
   DialogContent, 
@@ -18,10 +18,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Plus, Send, Loader2, AlertCircle } from 'lucide-react';
+import { Plus, Send, Loader2, AlertCircle, Copy, Check } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { sendInviteEmail } from '@/app/actions/team';
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Separator } from "@/components/ui/separator";
 
 interface CreateTeamDialogProps {
   children: React.ReactNode;
@@ -32,6 +33,16 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
   const [email, setEmail] = useState("");
   const [isInviting, setIsInviting] = useState(false);
   const [lastError, setLastError] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
+  const [inviteUrl, setInviteUrl] = useState("");
+
+  useEffect(() => {
+    // Generate the invite URL on the client side
+    if (typeof window !== 'undefined') {
+      const baseUrl = window.location.origin;
+      setInviteUrl(`${baseUrl}/metaverse?join=meta-kyoto-01`);
+    }
+  }, []);
 
   const suggestedInvites = [
     { name: 'thamanit', avatar: 'https://picsum.photos/seed/t1/40', email: 'thamanit@example.com' },
@@ -39,8 +50,17 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
     { name: 'benjamin', avatar: 'https://picsum.photos/seed/b1/40', color: 'bg-purple-600', email: 'benjamin@example.com' },
     { name: 'Chayapat Fongkham', avatar: 'https://picsum.photos/seed/c1/40', color: 'bg-teal-600', email: 'chayapat@example.com' },
     { name: 'FANG', avatar: 'https://picsum.photos/seed/f1/40', color: 'bg-orange-200', email: 'fang@example.com' },
-    { name: 'LeuMatch AI', avatar: 'https://picsum.photos/seed/l1/40', color: 'bg-slate-400', email: 'leumatch@example.com' },
   ];
+
+  const handleCopyLink = () => {
+    navigator.clipboard.writeText(inviteUrl);
+    setCopied(true);
+    toast({
+      title: "คัดลอกลิงก์แล้ว!",
+      description: "คุณสามารถส่งลิงก์นี้ให้เพื่อนผ่านช่องทางต่างๆ ได้เลย",
+    });
+    setTimeout(() => setCopied(false), 2000);
+  };
 
   const handleInvite = async (inviteEmail: string) => {
     setLastError(null);
@@ -67,10 +87,10 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
         });
         setEmail("");
       } else {
-        setLastError(result.error || "เกิดข้อผิดพลาดที่ไม่ทราบสาเหตุ");
+        setLastError(result.error || "เกิดข้อผิดพลาดในการส่งอีเมล");
       }
     } catch (error) {
-      setLastError("ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้ กรุณาตรวจสอบการเชื่อมต่ออินเทอร์เน็ต");
+      setLastError("ไม่สามารถเชื่อมต่อกับบริการส่งอีเมลได้");
     } finally {
       setIsInviting(false);
     }
@@ -99,18 +119,41 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
             </p>
           </div>
 
-          {lastError && (
-            <Alert variant="destructive" className="rounded-2xl bg-destructive/5 border-destructive/20 text-destructive animate-in fade-in slide-in-from-top-2">
-              <AlertCircle className="h-4 w-4" />
-              <AlertTitle className="font-bold">เกิดข้อผิดพลาด</AlertTitle>
-              <AlertDescription className="text-xs">
-                {lastError}
-              </AlertDescription>
-            </Alert>
-          )}
+          {/* New: Copy Link Section (Easiest Method) */}
+          <div className="space-y-3 bg-primary/5 p-4 rounded-3xl border border-primary/10">
+            <h3 className="font-bold text-sm text-primary flex items-center gap-2">
+              <Copy className="w-4 h-4" /> วิธีที่ง่ายที่สุด: ส่งลิงก์ให้เพื่อน
+            </h3>
+            <div className="flex gap-2">
+              <Input 
+                readOnly 
+                value={inviteUrl} 
+                className="bg-white border-primary/20 rounded-xl h-12 text-xs font-mono"
+              />
+              <Button 
+                onClick={handleCopyLink}
+                className={`rounded-xl h-12 px-4 transition-all ${copied ? 'bg-green-600 hover:bg-green-700' : 'bg-primary'}`}
+              >
+                {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+              </Button>
+            </div>
+          </div>
 
+          <Separator className="opacity-50" />
+
+          {/* Email Invite Section */}
           <div className="space-y-4">
-            <h3 className="font-bold text-lg text-foreground">เชิญชวนเพื่อนเข้าสู่ Map</h3>
+            <h3 className="font-bold text-lg text-foreground">หรือเชิญชวนผ่านอีเมล</h3>
+            
+            {lastError && (
+              <Alert variant="destructive" className="rounded-2xl bg-destructive/5 border-destructive/20 text-destructive mb-4">
+                <AlertCircle className="h-4 w-4" />
+                <AlertDescription className="text-[10px] leading-tight">
+                  {lastError} (หากคุณไม่มี API Key แนะนำให้ใช้การคัดลอกลิงก์ด้านบนแทนครับ)
+                </AlertDescription>
+              </Alert>
+            )}
+
             <div className="flex flex-wrap gap-2 mb-2">
               {suggestedInvites.map((user, i) => (
                 <button 
@@ -121,12 +164,12 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
                 >
                   <Avatar className="h-6 w-6">
                     <AvatarImage src={user.avatar} />
-                    <AvatarFallback className={user.color || "bg-primary text-[8px] text-white"}>
+                    <AvatarFallback className="bg-primary text-[8px] text-white">
                       {user.name.charAt(0)}
                     </AvatarFallback>
                   </Avatar>
                   <span className="text-xs font-medium">{user.name}</span>
-                  <Plus className="w-3 h-3 text-muted-foreground group-hover:text-primary group-hover:rotate-90 transition-transform" />
+                  <Plus className="w-3 h-3 text-muted-foreground group-hover:text-primary transition-transform" />
                 </button>
               ))}
             </div>
@@ -138,27 +181,24 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
                 onChange={(e) => setEmail(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && !isInviting && handleInvite(email)}
                 disabled={isInviting}
-                className="h-14 rounded-2xl border-muted bg-muted/20 text-base px-6 pr-16 focus-visible:ring-primary transition-all"
+                className="h-14 rounded-2xl border-muted bg-muted/20 text-base px-6 pr-16 focus-visible:ring-primary"
               />
               <Button 
                 onClick={() => handleInvite(email)}
                 disabled={isInviting || !email}
-                className={`absolute right-2 top-1/2 -translate-y-1/2 rounded-xl h-10 w-10 p-0 transition-all ${email && !isInviting ? 'bg-primary shadow-lg scale-100' : 'bg-muted scale-95'}`}
+                className={`absolute right-2 top-1/2 -translate-y-1/2 rounded-xl h-10 w-10 p-0 transition-all ${email && !isInviting ? 'bg-primary' : 'bg-muted'}`}
               >
                 {isInviting ? <Loader2 className="w-4 h-4 text-white animate-spin" /> : <Send className="w-4 h-4 text-white" />}
               </Button>
             </div>
-            <p className="text-[10px] text-muted-foreground text-center">
-              เพื่อนจะได้รับลิงก์สำหรับเข้าเดินในโลกเสมือนร่วมกับคุณทันที
-            </p>
           </div>
 
           <Accordion type="single" collapsible className="w-full border-t pt-4">
             <AccordionItem value="item-1" className="border-none">
-              <AccordionTrigger className="hover:no-underline py-2 font-bold text-base text-foreground">
+              <AccordionTrigger className="hover:no-underline py-2 font-bold text-base text-foreground text-left">
                 สมาชิกในทีมจะเห็นดีไซน์ของฉันมั้ย?
               </AccordionTrigger>
-              <AccordionContent className="pt-4 text-base leading-relaxed text-foreground/90">
+              <AccordionContent className="pt-4 text-sm leading-relaxed text-foreground/90">
                 ดีไซน์ของคุณจะไม่แชร์โดยอัตโนมัติ สมาชิกทีมจะเห็นเฉพาะ Map ที่คุณส่งลิงก์คำเชิญให้เข้าร่วมเท่านั้นครับ
               </AccordionContent>
             </AccordionItem>
