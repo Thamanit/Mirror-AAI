@@ -1,4 +1,3 @@
-
 "use client"
 
 import * as React from "react"
@@ -49,6 +48,7 @@ import { Label } from "@/components/ui/label"
 import { ScrollArea } from "@/components/ui/scroll-area"
 import { MapItem } from "@/components/metaverse/Building"
 import { cn } from "@/lib/utils"
+import { UserSettingsPopover } from "./UserSettingsPopover"
 
 interface MetaverseSidebarProps {
   onAddBuilding: (name: string) => void;
@@ -359,10 +359,12 @@ export function MetaverseSidebar({
             </SidebarMenuButton>
           </SidebarMenuItem>
           <SidebarMenuItem>
-            <SidebarMenuButton tooltip="Settings">
-              <Settings />
-              <span>Settings</span>
-            </SidebarMenuButton>
+            <UserSettingsPopover>
+              <SidebarMenuButton tooltip="Settings">
+                <Settings />
+                <span>Settings</span>
+              </SidebarMenuButton>
+            </UserSettingsPopover>
           </SidebarMenuItem>
         </SidebarMenu>
       </SidebarFooter>
