@@ -1,6 +1,7 @@
 "use client"
 
 import React from 'react';
+import Link from 'next/link';
 import { 
   Settings, 
   User, 
@@ -10,7 +11,6 @@ import {
   History, 
   Monitor, 
   LogOut,
-  Globe
 } from 'lucide-react';
 import {
   Popover,
@@ -69,7 +69,9 @@ export function UserSettingsPopover({ children }: UserSettingsPopoverProps) {
           {/* Settings Menu List */}
           <div className="py-2">
             <MenuLink icon={<Settings className="w-5 h-5" />} label="การตั้งค่า" />
-            <MenuLink icon={<User className="w-5 h-5" />} label="บัญชีของคุณ" />
+            <Link href="/account">
+              <MenuLink icon={<User className="w-5 h-5" />} label="บัญชีของคุณ" />
+            </Link>
             <MenuLink 
               icon={<Contrast className="w-5 h-5" />} 
               label="ธีม" 
