@@ -24,6 +24,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
+import { CreateTeamDialog } from "./CreateTeamDialog";
 
 interface UserSettingsPopoverProps {
   children: React.ReactNode;
@@ -93,10 +94,12 @@ export function UserSettingsPopover({ children }: UserSettingsPopoverProps) {
           {/* Team Section */}
           <div className="p-4 space-y-3">
             <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">ทีม</span>
-            <Button variant="outline" className="w-full justify-center gap-2 h-12 rounded-xl border-2 hover:bg-primary/5 hover:border-primary/30 transition-all">
-              <Building2 className="w-5 h-5" />
-              <span className="font-bold">สร้างทีม</span>
-            </Button>
+            <CreateTeamDialog>
+              <Button variant="outline" className="w-full justify-center gap-2 h-12 rounded-xl border-2 hover:bg-primary/5 hover:border-primary/30 transition-all">
+                <Building2 className="w-5 h-5" />
+                <span className="font-bold">สร้างทีม</span>
+              </Button>
+            </CreateTeamDialog>
           </div>
 
           <Separator className="my-1 opacity-50" />
