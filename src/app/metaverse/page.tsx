@@ -1,3 +1,4 @@
+
 "use client"
 
 import React, { useState } from 'react';
@@ -27,9 +28,10 @@ export default function MetaversePage() {
   const [items, setItems] = useState<MapItem[]>([
     { id: 'base-0', type: 'baseplate', x: 0, y: 0, z: 0, scale: 1, name: 'Main Baseplate', color: '#f8f9fa', visible: true, intensity: 1 },
     { id: '1', type: 'building', x: -10, z: -10, scale: 3, name: 'Main HQ', color: '#6d28d9', intensity: 1, visible: true },
-    { id: '2', type: 'avatar', x: 0, z: 0, scale: 1, name: 'You (John)', color: '#7c3aed', visible: true },
+    { id: '2', type: 'avatar', x: 0, z: 0, scale: 1, name: 'คุณ (เจ้าของ)', color: '#7c3aed', visible: true },
     { id: '3', type: 'robot', x: 5, z: -5, scale: 1.2, name: 'AI Cobot Helper', color: '#ffffff', intensity: 1, visible: true },
-    { id: '4', type: 'avatar', x: -3, z: 4, scale: 1, name: 'Ami', color: '#db2777', visible: true },
+    { id: 'friend-1', type: 'avatar', x: -3, z: 4, scale: 1, name: 'เพื่อน: Ami', color: '#db2777', visible: true },
+    { id: 'friend-2', type: 'avatar', x: 4, z: 2, scale: 1, name: 'เพื่อน: Pichet', color: '#059669', visible: true },
     { id: '5', type: 'building', x: 12, z: 12, scale: 4, name: 'Warehouse A1', color: '#4f46e5', intensity: 1, visible: true },
   ]);
 
