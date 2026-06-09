@@ -42,11 +42,11 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
     if (!inviteEmail.trim()) return;
     
     setIsInviting(true);
-    // Simulate API call to grant access to the map
+    // Simulate sending an invitation link via email
     setTimeout(() => {
       toast({
         title: "ส่งคำเชิญสำเร็จ!",
-        description: `เปิดสิทธิ์ให้ ${inviteEmail} เข้าใช้งาน Map เรียบร้อยแล้ว`,
+        description: `ส่งลิงก์เข้า Map ไปที่ ${inviteEmail} เรียบร้อยแล้ว`,
         variant: "default",
       });
       setEmail("");
@@ -75,7 +75,7 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
         <div className="p-8 space-y-8">
           {/* Header Section */}
           <div className="flex justify-between items-start">
-            <h2 className="text-[2.5rem] font-bold font-headline leading-tight">
+            <h2 className="text-[2.5rem] font-bold font-headline leading-tight text-foreground">
               ตั้งทีมได้ด้วย <span className="block text-right">สำหรับธุรกิจ</span>
             </h2>
           </div>
@@ -88,7 +88,7 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
 
           {/* Invitation Section */}
           <div className="space-y-4">
-            <h3 className="font-bold text-lg">เชิญชวนเพื่อนเข้าสู่ Map</h3>
+            <h3 className="font-bold text-lg text-foreground">เชิญชวนเพื่อนเข้าสู่ Map</h3>
             <div className="flex flex-wrap gap-2 mb-4">
               {suggestedInvites.map((user, i) => (
                 <button 
@@ -125,14 +125,14 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
               </Button>
             </div>
             <p className="text-[10px] text-muted-foreground text-center">
-              เพื่อนที่ได้รับคำเชิญจะสามารถเข้าร่วมดูและจัดการ Map นี้ร่วมกับคุณได้ทันที
+              เพื่อนที่ได้รับคำเชิญจะได้รับลิงก์เข้าจัดการ Map นี้ร่วมกับคุณทางอีเมลทันที
             </p>
           </div>
 
           {/* FAQ Accordion Section */}
           <Accordion type="single" collapsible className="w-full border-t pt-4">
             <AccordionItem value="item-1" className="border-none">
-              <AccordionTrigger className="hover:no-underline py-2 font-bold text-base">
+              <AccordionTrigger className="hover:no-underline py-2 font-bold text-base text-foreground">
                 สมาชิกในทีมจะเห็นดีไซน์ของฉันมั้ย?
               </AccordionTrigger>
               <AccordionContent className="pt-4 text-base leading-relaxed text-foreground/90">
