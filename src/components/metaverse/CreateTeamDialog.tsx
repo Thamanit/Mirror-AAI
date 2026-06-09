@@ -18,9 +18,10 @@ import {
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Plus, Send, Loader2 } from 'lucide-react';
+import { Plus, Send, Loader2, AlertCircle } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { sendInviteEmail } from '@/app/actions/team';
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 
 interface CreateTeamDialogProps {
   children: React.ReactNode;
@@ -30,17 +31,20 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
   const { toast } = useToast();
   const [email, setEmail] = useState("");
   const [isInviting, setIsInviting] = useState(false);
+  const [lastError, setLastError] = useState<string | null>(null);
 
   const suggestedInvites = [
-    { name: 'thamanit', avatar: 'https://picsum.photos/seed/t1/40' },
-    { name: 'พิเชษฐ์ บัวชุม', avatar: 'https://picsum.photos/seed/p1/40' },
-    { name: 'benjamin', avatar: 'https://picsum.photos/seed/b1/40', color: 'bg-purple-600' },
-    { name: 'Chayapat Fongkham', avatar: 'https://picsum.photos/seed/c1/40', color: 'bg-teal-600' },
-    { name: 'FANG', avatar: 'https://picsum.photos/seed/f1/40', color: 'bg-orange-200' },
-    { name: 'LeuMatch AI', avatar: 'https://picsum.photos/seed/l1/40', color: 'bg-slate-400' },
+    { name: 'thamanit', avatar: 'https://picsum.photos/seed/t1/40', email: 'thamanit@example.com' },
+    { name: 'พิเชษฐ์ บัวชุม', avatar: 'https://picsum.photos/seed/p1/40', email: 'pichet@example.com' },
+    { name: 'benjamin', avatar: 'https://picsum.photos/seed/b1/40', color: 'bg-purple-600', email: 'benjamin@example.com' },
+    { name: 'Chayapat Fongkham', avatar: 'https://picsum.photos/seed/c1/40', color: 'bg-teal-600', email: 'chayapat@example.com' },
+    { name: 'FANG', avatar: 'https://picsum.photos/seed/f1/40', color: 'bg-orange-200', email: 'fang@example.com' },
+    { name: 'LeuMatch AI', avatar: 'https://picsum.photos/seed/l1/40', color: 'bg-slate-400', email: 'leumatch@example.com' },
   ];
 
   const handleInvite = async (inviteEmail: string) => {
+    setLastError(null);
+
     if (!inviteEmail.trim() || !inviteEmail.includes('@')) {
       toast({
         title: "รูปแบบอีเมลไม่ถูกต้อง",
@@ -53,7 +57,6 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
     setIsInviting(true);
     
     try {
-      // เรียกใช้งาน Server Action เพื่อส่งอีเมลจริง
       const result = await sendInviteEmail(inviteEmail);
       
       if (result.success) {
@@ -64,13 +67,15 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
         });
         setEmail("");
       } else {
+        setLastError(result.error || "เกิดข้อผิดพลาดที่ไม่ทราบสาเหตุ");
         toast({
-          title: "ส่งอีเมลไม่สำเร็จ",
-          description: result.error || "กรุณาตรวจสอบ RESEND_API_KEY ในไฟล์ .env",
+          title: "ส่งคำเชิญไม่สำเร็จ",
+          description: result.error,
           variant: "destructive",
         });
       }
     } catch (error) {
+      setLastError("ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้");
       toast({
         title: "เกิดข้อผิดพลาด",
         description: "ไม่สามารถส่งคำเชิญได้ในขณะนี้",
@@ -81,24 +86,22 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
     }
   };
 
-  const fillEmailFromSuggestion = (name: string) => {
-    const suggestedEmail = `${name.toLowerCase().replace(/\s+/g, '.')}@gmail.com`;
-    setEmail(suggestedEmail);
-    
+  const fillEmailFromSuggestion = (suggestion: typeof suggestedInvites[0]) => {
+    setEmail(suggestion.email);
     toast({
       title: "เลือกเพื่อนแล้ว",
-      description: `กรอกอีเมลของ ${name} ในช่องเรียบร้อย`,
+      description: `กรอกอีเมลของ ${suggestion.name} เรียบร้อย`,
       duration: 2000,
     });
   };
 
   return (
-    <Dialog>
+    <Dialog onOpenChange={() => setLastError(null)}>
       <DialogTrigger asChild>
         {children}
       </DialogTrigger>
       <DialogContent className="sm:max-w-[500px] p-0 overflow-hidden border-none rounded-[2.5rem] bg-white shadow-2xl">
-        <div className="p-8 space-y-8">
+        <div className="p-8 space-y-6">
           <div className="flex justify-between items-start">
             <h2 className="text-[2.5rem] font-bold font-headline leading-tight text-foreground">
               ตั้งทีมได้ด้วย <span className="block text-right">สำหรับธุรกิจ</span>
@@ -107,17 +110,27 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
 
           <div className="space-y-4">
             <p className="text-sm text-foreground/80 leading-relaxed">
-              สร้างทีมได้ด้วย <span className="font-bold">Mirror AAi สำหรับธุรกิจ</span> ให้สมาชิกทีมได้รับสิทธิประโยชน์เหมือนๆ กัน และทำงานร่วมกันได้สะดวกขึ้น
+              สร้างทีมได้ด้วย <span className="font-bold">Mirror AAi สำหรับธุรกิจ</span> ให้สมาชิกทีมทำงานร่วมกันในโลกเสมือนได้สะดวกขึ้น
             </p>
           </div>
 
+          {lastError && (
+            <Alert variant="destructive" className="rounded-2xl bg-destructive/5 border-destructive/20 text-destructive">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle className="font-bold">ตรวจสอบการตั้งค่า</AlertTitle>
+              <AlertDescription className="text-xs">
+                {lastError}
+              </AlertDescription>
+            </Alert>
+          )}
+
           <div className="space-y-4">
             <h3 className="font-bold text-lg text-foreground">เชิญชวนเพื่อนเข้าสู่ Map</h3>
-            <div className="flex flex-wrap gap-2 mb-4">
+            <div className="flex flex-wrap gap-2 mb-2">
               {suggestedInvites.map((user, i) => (
                 <button 
                   key={i}
-                  onClick={() => fillEmailFromSuggestion(user.name)}
+                  onClick={() => fillEmailFromSuggestion(user)}
                   className="flex items-center gap-2 pl-1 pr-3 py-1 bg-background border rounded-full hover:bg-muted hover:border-primary transition-all group"
                   disabled={isInviting}
                 >
@@ -151,7 +164,7 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
               </Button>
             </div>
             <p className="text-[10px] text-muted-foreground text-center">
-              เพื่อนที่ได้รับคำเชิญจะได้รับลิงก์เข้าจัดการ Map นี้ร่วมกับคุณทางอีเมลทันที
+              เพื่อนจะได้รับลิงก์สำหรับเข้าเดินในโลกเสมือนร่วมกับคุณทันที
             </p>
           </div>
 
@@ -161,13 +174,11 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
                 สมาชิกในทีมจะเห็นดีไซน์ของฉันมั้ย?
               </AccordionTrigger>
               <AccordionContent className="pt-4 text-base leading-relaxed text-foreground/90">
-                ดีไซน์ของคุณจะไม่แชร์โดยอัตโนมัติเมื่อคุณเชิญผู้คนเข้าร่วมทีมของคุณ บุคคลเหล่านี้จะเห็นเฉพาะดีไซน์ที่คุณแชร์ให้เท่านั้น
+                ดีไซน์ของคุณจะไม่แชร์โดยอัตโนมัติ สมาชิกทีมจะเห็นเฉพาะ Map ที่คุณส่งลิงก์คำเชิญให้เข้าร่วมเท่านั้นครับ
               </AccordionContent>
             </AccordionItem>
           </Accordion>
         </div>
-        
-        <div className="absolute top-0 right-0 w-4 h-full bg-gradient-to-b from-blue-400 to-indigo-600 opacity-20" />
       </DialogContent>
     </Dialog>
   );
