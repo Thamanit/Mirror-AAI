@@ -4,6 +4,30 @@ This is a NextJS starter in Firebase Studio.
 
 To get started, take a look at src/app/page.tsx.
 
+## Firebase realtime collaboration setup
+
+1. Copy `.env.local.example` to `.env.local`.
+2. Fill in the Firebase values from your Firebase project settings.
+3. Start the app with `npm run dev`.
+
+Example environment variables:
+
+- `NEXT_PUBLIC_FIREBASE_API_KEY`
+- `NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN`
+- `NEXT_PUBLIC_FIREBASE_PROJECT_ID`
+- `NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET`
+- `NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID`
+- `NEXT_PUBLIC_FIREBASE_APP_ID`
+- `NEXT_PUBLIC_APP_URL=http://localhost:9002`
+
+Once `.env.local` is created, the metaverse page will use Firestore for:
+
+- shared room state in `rooms/{roomId}/items`
+- realtime chat in `rooms/{roomId}/messages`
+- participant presence in `rooms/{roomId}/participants`
+
+If you need, I canช่วยแนะนำวิธีดึงค่าเหล่านี้จาก Firebase Console ด้วยครับ.
+
 
 # metaverse
 โค้ดส่วนนี้เป็นการพัฒนา Component ชื่อ AssetControls สำหรับใช้ควบคุมการจัดการวัตถุ 3 มิติภายในระบบ Metaverse หรือแผนที่ 3 มิติ โดยพัฒนาด้วย React และ Next.js ร่วมกับ Tailwind CSS และ Shadcn UI เพื่อสร้างหน้าต่างควบคุมที่มีความทันสมัยและใช้งานง่าย ภายใน Component มีระบบสำหรับอัปโหลดโมเดล 3 มิติ การเลือกประเภทของวัตถุ การปรับขนาดวัตถุ และการจัดการวัตถุบนแผนที่

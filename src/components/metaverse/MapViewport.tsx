@@ -10,6 +10,9 @@ import { AvatarModel } from './AvatarModel';
 import { Building, type MapItem } from './Building';
 import { LedScreen } from './LedScreen';
 import { Button } from '@/components/ui/button';
+import { MultiplayerManager } from '@/modules/multiplayer/components/MultiplayerManager';
+import { RemotePlayer } from '@/modules/multiplayer/components/RemotePlayer';
+import type { PlayerTransform } from '@/modules/multiplayer/services/multiplayer.service';
 import { Label } from '@/components/ui/label';
 import { Slider } from '@/components/ui/slider';
 import { Input } from '@/components/ui/input';
@@ -24,6 +27,7 @@ function Player({
   controlsRef,
   customSettings,
   onAvatarRightClick,
+  onNetworkUpdate,
   isDisabled = false
 }: { 
   item: MapItem, 
@@ -32,6 +36,7 @@ function Player({
   controlsRef: React.RefObject<any>,
   customSettings: { scale: number, modelUrl: string | null },
   onAvatarRightClick: () => void,
+  onNetworkUpdate?: (value: PlayerTransform) => void,
   isDisabled?: boolean
 }) {
   const groupRef = useRef<THREE.Group>(null);
@@ -164,6 +169,15 @@ function Player({
       }
       return hit.object.type === 'Mesh';
     });
+
+    const currentTransform: PlayerTransform = {
+      position: [groupRef.current.position.x, groupRef.current.position.y, groupRef.current.position.z],
+      rotationY: groupRef.current.rotation.y,
+      animation: moving ? (sprintActive ? 'run' : 'walk') : 'idle',
+      timestamp: Date.now(),
+    };
+
+    onNetworkUpdate?.(currentTransform);
 
     let targetFloorY = 0;
     if (validFloors.length > 0) {
@@ -392,13 +406,14 @@ function AIAgent({
 }
 
 interface MapViewportProps {
+  roomId: string;
   items: MapItem[];
   onUpdateItem: (id: string, updates: Partial<MapItem>) => void;
   selectedItemId?: string | null;
   onSelectItem?: (id: string | null) => void;
 }
 
-export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem }: MapViewportProps) {
+export function MapViewport({ roomId, items, onUpdateItem, selectedItemId, onSelectItem }: MapViewportProps) {
   const { toast } = useToast();
   const [mounted, setMounted] = useState(false);
   const [viewMode, setViewMode] = useState<'third' | 'first'>('third');
@@ -488,6 +503,15 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
   };
 
   const activeItem = items.find(i => i.id === selectedItemId);
+  const localAvatarItem = items.find((item) => item.id === '2');
+  const initialTransform = useMemo<PlayerTransform>(() => ({
+    position: [localAvatarItem?.x ?? 0, localAvatarItem?.y ?? 0, localAvatarItem?.z ?? 0],
+    rotationY: localAvatarItem?.rotation ?? 0,
+    animation: 'idle',
+    timestamp: Date.now(),
+  }), [localAvatarItem?.x, localAvatarItem?.y, localAvatarItem?.z, localAvatarItem?.rotation]);
+  const localName = useMemo(() => localAvatarItem?.name ?? 'Local Player', [localAvatarItem?.name]);
+  const localColor = useMemo(() => localAvatarItem?.color ?? '#7c3aed', [localAvatarItem?.color]);
 
   if (!mounted) return <div className="w-full h-full bg-[#E8E1F0]" />;
 
@@ -508,94 +532,128 @@ export function MapViewport({ items, onUpdateItem, selectedItemId, onSelectItem 
           <directionalLight position={[10, 20, 10]} intensity={1.2} castShadow shadow-mapSize={[1024, 1024]} />
           <Environment preset="city" />
 
-          {items.map((item) => {
-            if (item.type === 'baseplate') {
-              if (item.visible === false) return null;
-              const baseSize = 300 * item.scale;
-              return (
-                <group 
-                  key={item.id} 
-                  onContextMenu={(e) => {
-                    e.stopPropagation();
-                    // @ts-ignore
-                    e.nativeEvent.preventDefault();
-                    onSelectItem?.(item.id);
-                  }}
-                >
-                  <mesh rotation={[-Math.PI / 2, 0, 0]} position={[item.x, item.y ?? -0.01, item.z]} receiveShadow>
-                    <planeGeometry args={[baseSize, baseSize]} />
-                    <meshStandardMaterial color={item.color} />
-                  </mesh>
-                  <gridHelper args={[baseSize, baseSize/2, "#d1d5db", "#f3f4f6"]} position={[item.x, item.y ?? 0, item.z]} />
-                </group>
-              );
-            }
-            if (item.id === '2') return (
-              <Player 
-                key={item.id} 
-                item={item} 
-                viewMode={viewMode}
-                setViewMode={setViewMode}
-                controlsRef={controlsRef}
-                customSettings={avatarSettings}
-                isDisabled={!!selectedItemId && selectedItemId !== '2' || isCustomizingAvatar}
-                onAvatarRightClick={() => {
-                  onSelectItem?.('2');
-                  setIsCustomizingAvatar(true);
-                }}
-              />
-            );
-            if (item.type === 'building') return (
-              <Building 
-                key={item.id} 
-                item={item} 
-                onRightClick={(id) => {
-                  setIsCustomizingAvatar(false);
-                  onSelectItem?.(id);
-                }} 
-              />
-            );
-            if (item.type === 'avatar') return (
-              item.visible !== false && (
-                <group key={item.id} position={[item.x, item.y ?? 0, item.z]}>
-                  <AvatarModel color={item.color} name={item.name} />
-                </group>
-              )
-            );
-            if (item.type === 'robot') return (
-              <Cobot 
-                key={item.id} 
-                item={item} 
-                onRightClick={(id) => {
-                  setIsCustomizingAvatar(false);
-                  onSelectItem?.(id);
-                }}
-              />
-            );
-            if (item.type === 'ai_agent') return (
-              <AIAgent 
-                key={item.id} 
-                item={item} 
-                isSelected={selectedItemId === item.id}
-                onUpdateItem={onUpdateItem}
-                onRightClick={(id) => {
-                  setIsCustomizingAvatar(false);
-                  onSelectItem?.(id);
-                }}
-              />
-            );
-            if (item.type === 'led_screen') return (
-              <LedScreen 
-                key={item.id} 
-                item={item} 
-                onRightClick={(id) => {
-                  setIsCustomizingAvatar(false);
-                  onSelectItem?.(id);
-                }}
-              />
-            );
-            return null;
+          <MultiplayerManager
+            roomId={roomId}
+            localName={localName}
+            localColor={localColor}
+            initialTransform={initialTransform}
+          >
+            {({ remotePlayers, sendTransform, getTransformRef }) => (
+              <>
+                {items.map((item) => {
+                  if (item.type === 'baseplate') {
+                    if (item.visible === false) return null;
+                    const baseSize = 300 * item.scale;
+                    return (
+                      <group 
+                        key={item.id} 
+                        onContextMenu={(e) => {
+                          e.stopPropagation();
+                          // @ts-ignore
+                          e.nativeEvent.preventDefault();
+                          onSelectItem?.(item.id);
+                        }}
+                      >
+                        <mesh rotation={[-Math.PI / 2, 0, 0]} position={[item.x, item.y ?? -0.01, item.z]} receiveShadow>
+                          <planeGeometry args={[baseSize, baseSize]} />
+                          <meshStandardMaterial color={item.color} />
+                        </mesh>
+                        <gridHelper args={[baseSize, baseSize / 2, "#d1d5db", "#f3f4f6"]} position={[item.x, item.y ?? 0, item.z]} />
+                      </group>
+                    );
+                  }
+
+                  if (item.id === '2') {
+                    return (
+                      <Player 
+                        key={item.id} 
+                        item={item} 
+                        viewMode={viewMode}
+                        setViewMode={setViewMode}
+                        controlsRef={controlsRef}
+                        customSettings={avatarSettings}
+                        isDisabled={!!selectedItemId && selectedItemId !== '2' || isCustomizingAvatar}
+                        onAvatarRightClick={() => {
+                          onSelectItem?.('2');
+                          setIsCustomizingAvatar(true);
+                        }}
+                        onNetworkUpdate={sendTransform}
+                      />
+                    );
+                  }
+
+                  if (item.type === 'building') {
+                    return (
+                      <Building 
+                        key={item.id} 
+                        item={item} 
+                        onRightClick={(id) => {
+                          setIsCustomizingAvatar(false);
+                          onSelectItem?.(id);
+                        }} 
+                      />
+                    );
+                  }
+
+                  if (item.type === 'avatar') {
+                    return item.visible !== false ? (
+                      <group key={item.id} position={[item.x, item.y ?? 0, item.z]}>
+                        <AvatarModel color={item.color} name={item.name} />
+                      </group>
+                    ) : null;
+                  }
+
+                  if (item.type === 'robot') {
+                    return (
+                      <Cobot 
+                        key={item.id} 
+                        item={item} 
+                        onRightClick={(id) => {
+                          setIsCustomizingAvatar(false);
+                          onSelectItem?.(id);
+                        }}
+                      />
+                    );
+                  }
+
+                  if (item.type === 'ai_agent') {
+                    return (
+                      <AIAgent 
+                        key={item.id} 
+                        item={item} 
+                        isSelected={selectedItemId === item.id}
+                        onUpdateItem={onUpdateItem}
+                        onRightClick={(id) => {
+                          setIsCustomizingAvatar(false);
+                          onSelectItem?.(id);
+                        }}
+                      />
+                    );
+                  }
+
+                  if (item.type === 'led_screen') {
+                    return (
+                      <LedScreen 
+                        key={item.id} 
+                        item={item} 
+                        onRightClick={(id) => {
+                          setIsCustomizingAvatar(false);
+                          onSelectItem?.(id);
+                        }}
+                      />
+                    );
+                  }
+
+                  return null;
+                })}
+
+          {remotePlayers.map((player) => {
+            const transformRef = getTransformRef(player.socketId);
+            return <RemotePlayer key={player.socketId} player={player} transformRef={transformRef} />;
           })}
+              </>
+            )}
+          </MultiplayerManager>
 
           <ContactShadows position={[0, 0, 0]} opacity={0.4} scale={100} blur={2} far={10} />
         </Canvas>

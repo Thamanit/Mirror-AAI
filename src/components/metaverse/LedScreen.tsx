@@ -116,11 +116,19 @@ export function LedScreen({ item, onRightClick }: LedScreenProps) {
   const renderGeometry = () => {
     switch (shape) {
       case 'circle':
-        return <cylinderGeometry args={[scale * 2, scale * 2, 0.05, 32]} rotation={[Math.PI / 2, 0, 0]} />;
+        return (
+          <mesh rotation={[Math.PI / 2, 0, 0]}>
+            <cylinderGeometry args={[scale * 2, scale * 2, 0.05, 32]} />
+          </mesh>
+        );
       case 'sphere':
         return <sphereGeometry args={[scale * 1.5, 32, 32]} />;
       case 'curve':
-        return <cylinderGeometry args={[scale * 4, scale * 4, scale * 2.2, 32, 1, true, 0, Math.PI / 2]} rotation={[0, -Math.PI / 4, 0]} />;
+        return (
+          <mesh rotation={[0, -Math.PI / 4, 0]}>
+            <cylinderGeometry args={[scale * 4, scale * 4, scale * 2.2, 32, 1, true, 0, Math.PI / 2]} />
+          </mesh>
+        );
       case 'square':
       default:
         return <boxGeometry args={[scale * 4, scale * 2.2, 0.05]} />;

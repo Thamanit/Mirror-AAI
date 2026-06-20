@@ -137,6 +137,9 @@ export function CreateTeamDialog({ children }: CreateTeamDialogProps) {
                 {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
               </Button>
             </div>
+            <p className="text-xs text-muted-foreground">
+              ลิงก์นี้จะเชิญเพื่อนเข้าร่วมในฐานะผู้ชมของ Map (Guest) ไม่ใช่ให้สิทธิ์เจ้าของโดยตรง
+            </p>
           </div>
 
           <Separator className="opacity-50" />

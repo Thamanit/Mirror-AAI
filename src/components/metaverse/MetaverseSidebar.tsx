@@ -58,6 +58,7 @@ interface MetaverseSidebarProps {
   items?: MapItem[];
   onSelectItem?: (id: string) => void;
   selectedItemId?: string | null;
+  isGuest?: boolean;
 }
 
 export function MetaverseSidebar({ 
@@ -67,7 +68,8 @@ export function MetaverseSidebar({
   onAddLedScreen,
   items = [], 
   onSelectItem,
-  selectedItemId 
+  selectedItemId,
+  isGuest = false,
 }: MetaverseSidebarProps) {
   const [newBuildingName, setNewBuildingName] = React.useState("")
   const [isBuildingDialogOpen, setIsBuildingDialogOpen] = React.useState(false)
@@ -114,6 +116,7 @@ export function MetaverseSidebar({
   }
 
   const mapObjects = items.filter(item => item.type !== 'avatar' || item.id === '2');
+  const isDisabled = isGuest;
 
   return (
     <Sidebar collapsible="icon" className="border-r border-border/50">
@@ -134,7 +137,7 @@ export function MetaverseSidebar({
               <SidebarMenuItem>
                 <Dialog open={isBuildingDialogOpen} onOpenChange={setIsBuildingDialogOpen}>
                   <DialogTrigger asChild>
-                    <SidebarMenuButton tooltip="Create Building" className="text-primary hover:text-primary hover:bg-primary/10">
+                    <SidebarMenuButton disabled={isDisabled} tooltip={isDisabled ? "ผู้เข้าร่วมไม่สามารถสร้างวัตถุใหม่ได้" : "Create Building"} className={isDisabled ? "opacity-50 cursor-not-allowed" : "text-primary hover:text-primary hover:bg-primary/10"}>
                       <PlusCircle className="w-5 h-5" />
                       <span>New Building</span>
                     </SidebarMenuButton>
@@ -171,7 +174,7 @@ export function MetaverseSidebar({
               <SidebarMenuItem>
                 <Dialog open={isCobotDialogOpen} onOpenChange={setIsCobotDialogOpen}>
                   <DialogTrigger asChild>
-                    <SidebarMenuButton tooltip="Deploy AI Cobot" className="text-secondary hover:text-secondary hover:bg-secondary/10">
+                    <SidebarMenuButton disabled={isDisabled} tooltip={isDisabled ? "ผู้เข้าร่วมไม่สามารถ deploy Cobot" : "Deploy AI Cobot"} className={isDisabled ? "opacity-50 cursor-not-allowed" : "text-secondary hover:text-secondary hover:bg-secondary/10"}>
                       <Plus className="w-5 h-5" />
                       <span>New AI Cobot</span>
                     </SidebarMenuButton>
@@ -208,7 +211,7 @@ export function MetaverseSidebar({
               <SidebarMenuItem>
                 <Dialog open={isAIAgentDialogOpen} onOpenChange={setIsAIAgentDialogOpen}>
                   <DialogTrigger asChild>
-                    <SidebarMenuButton tooltip="Deploy AI Agent" className="text-orange-500 hover:text-orange-600 hover:bg-orange-50">
+                    <SidebarMenuButton disabled={isDisabled} tooltip={isDisabled ? "ผู้เข้าร่วมไม่สามารถ deploy Agent" : "Deploy AI Agent"} className={isDisabled ? "opacity-50 cursor-not-allowed" : "text-orange-500 hover:text-orange-600 hover:bg-orange-50"}>
                       <Cpu className="w-5 h-5" />
                       <span>New AI Agent Robot</span>
                     </SidebarMenuButton>
@@ -245,7 +248,7 @@ export function MetaverseSidebar({
               <SidebarMenuItem>
                 <Dialog open={isLedDialogOpen} onOpenChange={setIsLedDialogOpen}>
                   <DialogTrigger asChild>
-                    <SidebarMenuButton tooltip="New Led Screen" className="text-purple-500 hover:text-purple-600 hover:bg-purple-50">
+                    <SidebarMenuButton disabled={isDisabled} tooltip={isDisabled ? "ผู้เข้าร่วมไม่สามารถเพิ่มหน้าจอ LED" : "New Led Screen"} className={isDisabled ? "opacity-50 cursor-not-allowed" : "text-purple-500 hover:text-purple-600 hover:bg-purple-50"}>
                       <Monitor className="w-5 h-5" />
                       <span>New Led Screen</span>
                     </SidebarMenuButton>
@@ -282,6 +285,11 @@ export function MetaverseSidebar({
           </SidebarGroupContent>
         </SidebarGroup>
 
+        {isGuest && (
+          <div className="mb-4 rounded-3xl border border-primary/20 bg-primary/10 p-4 text-sm text-primary/90">
+            คุณเข้าร่วมในฐานะผู้ชมของ Map เวอร์ชันนี้ — ดูและแชทได้ แต่การปรับเปลี่ยนแผนที่จะถูกจำกัดไว้สำหรับเจ้าของ
+          </div>
+        )}
         <SidebarGroup className="flex-1 overflow-hidden flex flex-col">
           <SidebarGroupLabel className="group-data-[collapsible=icon]:hidden">Map Objects Dashboard</SidebarGroupLabel>
           <SidebarGroupContent className="flex-1 overflow-hidden">
@@ -354,7 +362,7 @@ export function MetaverseSidebar({
               </Avatar>
               <div className="flex flex-col items-start text-xs group-data-[collapsible=icon]:hidden">
                 <span className="font-bold">John Doe</span>
-                <span className="text-muted-foreground">Level 12 Pioneer</span>
+                <span className="text-muted-foreground">Live Collaborator</span>
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>

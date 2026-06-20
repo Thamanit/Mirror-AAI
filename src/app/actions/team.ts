@@ -31,13 +31,13 @@ export async function sendInviteEmail(email: string) {
   
   // ลิงก์สำหรับเข้าสู่ Map
   const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:9002';
-  const inviteLink = `${appUrl}/metaverse?join=${mapId}`;
+  const inviteLink = `${appUrl}/metaverse?join=${mapId}&guestEmail=${encodeURIComponent(email)}`;
 
   try {
     const { data, error } = await resend.emails.send({
       from: `Mirror AAi <onboarding@resend.dev>`,
       to: [email],
-      replyTo: ownerEmail,
+      reply_to: ownerEmail,
       subject: `คุณได้รับคำเชิญให้ร่วมเดินในโลกเสมือนจาก ${ownerEmail}`,
       html: `
         <div style="font-family: 'Inter', -apple-system, sans-serif; padding: 40px; color: #1a1a1a; max-width: 600px; margin: auto; border: 1px solid #e5e7eb; border-radius: 24px; background-color: #ffffff;">
@@ -53,7 +53,9 @@ export async function sendInviteEmail(email: string) {
             <p style="font-size: 16px; line-height: 1.6; color: #4b5563;">
               คุณได้รับคำเชิญจาก <strong>${ownerEmail}</strong> ให้เข้าร่วมจัดการและเดินในโลกเสมือน (Metaverse Map) ร่วมกันบนแพลตฟอร์ม <strong>Mirror AAi</strong>
             </p>
-            
+            <p style="font-size: 14px; line-height: 1.6; color: #4b5563; margin-top: 16px;">
+              เมื่อกดลิงก์นี้ คุณจะเข้าร่วมในฐานะ <strong>ผู้เข้าร่วม</strong> ไม่ใช่เจ้าของ Map โดยตรง
+            </p>
             <div style="text-align: center; margin: 35px 0;">
               <a href="${inviteLink}" style="background-color: #6d28d9; color: #ffffff; padding: 16px 36px; text-decoration: none; border-radius: 14px; font-weight: bold; display: inline-block; font-size: 16px; box-shadow: 0 10px 15px -3px rgba(109, 40, 217, 0.3);">
                 เข้าร่วมเดินใน Map ทันที

@@ -67,9 +67,12 @@ function FBXModel({ url, scale, onLoaded }: { url: string, scale: number, onLoad
           });
           mesh.material = Array.isArray(mesh.material) ? newMaterials : newMaterials[0];
         }
-        child.geometry.computeBoundingBox();
-        if (child.geometry.boundingBox) {
-          maxHeight = Math.max(maxHeight, child.geometry.boundingBox.max.y);
+        if ((child as THREE.Mesh).geometry) {
+          const mesh = child as THREE.Mesh;
+          mesh.geometry.computeBoundingBox();
+          if (mesh.geometry.boundingBox) {
+            maxHeight = Math.max(maxHeight, mesh.geometry.boundingBox.max.y);
+          }
         }
       }
     });
