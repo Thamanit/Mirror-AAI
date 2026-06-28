@@ -321,6 +321,11 @@ export default function MetaversePage() {
     return await getDownloadURL(storageRef);
   };
 
+  const getModelFormatFromFile = (file: File) => {
+    const extension = file.name.split('.').pop()?.toLowerCase();
+    return extension || undefined;
+  };
+
   const addRoomItem = async (item: MapItem, file?: File): Promise<MapItem | null> => {
     if (!roomId) return null;
     const db = getFirestoreDb();
@@ -329,7 +334,7 @@ export default function MetaversePage() {
     let persistedItem = { ...item };
     if (file) {
       const modelUrl = await uploadAssetFile(item.id, file);
-      persistedItem = { ...persistedItem, modelUrl };
+      persistedItem = { ...persistedItem, modelUrl, modelFormat: getModelFormatFromFile(file) };
     }
 
     const itemRef = doc(collection(db, 'rooms', roomId, 'items'), item.id);
@@ -501,6 +506,7 @@ export default function MetaversePage() {
               onUpdateItem={handleUpdateItem} 
               selectedItemId={selectedItemId}
               onSelectItem={handleSelectItem}
+              onUploadAsset={uploadAssetFile}
             />
             
             <div className="absolute top-6 left-6 right-6 flex justify-between items-start pointer-events-none">

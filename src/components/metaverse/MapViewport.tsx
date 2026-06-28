@@ -411,9 +411,10 @@ interface MapViewportProps {
   onUpdateItem: (id: string, updates: Partial<MapItem>) => void;
   selectedItemId?: string | null;
   onSelectItem?: (id: string | null) => void;
+  onUploadAsset?: (itemId: string, file: File) => Promise<string>;
 }
 
-export function MapViewport({ roomId, items, onUpdateItem, selectedItemId, onSelectItem }: MapViewportProps) {
+export function MapViewport({ roomId, items, onUpdateItem, selectedItemId, onSelectItem, onUploadAsset }: MapViewportProps) {
   const { toast } = useToast();
   const [mounted, setMounted] = useState(false);
   const [viewMode, setViewMode] = useState<'third' | 'first'>('third');
@@ -466,26 +467,43 @@ export function MapViewport({ roomId, items, onUpdateItem, selectedItemId, onSel
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [selectedItemId, items, onUpdateItem]);
 
-  const handleAvatarModelUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleAvatarModelUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file) {
-      const url = URL.createObjectURL(file);
+    if (!file) return;
+
+    try {
+      const url = onUploadAsset ? await onUploadAsset('2', file) : URL.createObjectURL(file);
       setAvatarSettings(prev => ({ ...prev, modelUrl: url }));
       toast({
         title: "Avatar Updated",
         description: "Custom 3D model loaded successfully.",
       });
+    } catch (error) {
+      console.error('[avatar] upload failed', error);
+      toast({
+        title: "Upload Failed",
+        description: "The avatar model could not be uploaded.",
+      });
     }
   };
 
-  const handleModelUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleModelUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (file && selectedItemId) {
-      const url = URL.createObjectURL(file);
-      onUpdateItem(selectedItemId, { modelUrl: url });
+    if (!file || !selectedItemId) return;
+
+    try {
+      const url = onUploadAsset ? await onUploadAsset(selectedItemId, file) : URL.createObjectURL(file);
+      const extension = file.name.split('.').pop()?.toLowerCase();
+      onUpdateItem(selectedItemId, { modelUrl: url, modelFormat: extension || undefined });
       toast({
         title: "Model Updated",
         description: `Custom model applied to ${activeItem?.type === 'ai_agent' ? 'AI Agent' : 'Building'}.`,
+      });
+    } catch (error) {
+      console.error('[model] upload failed', error);
+      toast({
+        title: "Upload Failed",
+        description: "The model could not be uploaded.",
       });
     }
   };
@@ -713,8 +731,8 @@ export function MapViewport({ roomId, items, onUpdateItem, selectedItemId, onSel
                     />
                   </div>
                   <div className="space-y-4">
-                    <Label className="flex items-center gap-2 font-bold"><Upload className="w-4 h-4 text-primary" /> Avatar Model (.GLB)</Label>
-                    <input type="file" accept=".glb,.gltf" onChange={handleAvatarModelUpload} className="hidden" id="avatar-upload-panel" />
+                    <Label className="flex items-center gap-2 font-bold"><Upload className="w-4 h-4 text-primary" /> Avatar Model (.GLB, .FBX, .OBJ, .STL)</Label>
+                    <input type="file" accept=".glb,.gltf,.fbx,.obj,.stl" onChange={handleAvatarModelUpload} className="hidden" id="avatar-upload-panel" />
                     <label htmlFor="avatar-upload-panel" className="flex flex-col items-center justify-center border-2 border-dashed rounded-2xl p-4 hover:bg-muted/50 cursor-pointer transition-all">
                       <Upload className="w-6 h-6 text-muted-foreground mb-2" />
                       <span className="text-xs font-medium">Choose Model</span>
@@ -875,18 +893,18 @@ export function MapViewport({ roomId, items, onUpdateItem, selectedItemId, onSel
                     <div className="space-y-4">
                       <Label className="flex items-center gap-2 font-bold">
                         <Upload className="w-4 h-4 text-primary" /> 
-                        {activeItem.type === 'ai_agent' ? 'Robot Model (.GLB)' : 'Custom Model (.FBX)'}
+                        {activeItem.type === 'ai_agent' ? 'Robot Model (.GLB, .FBX, .OBJ, .STL)' : 'Custom Model (.GLB, .FBX, .OBJ, .STL)'}
                       </Label>
                       <input 
                         type="file" 
-                        accept={activeItem.type === 'ai_agent' ? ".glb,.gltf" : ".fbx"} 
+                        accept=".glb,.gltf,.fbx,.obj,.stl"
                         onChange={handleModelUpload} 
                         className="hidden" 
                         id="model-upload-panel" 
                       />
                       <label htmlFor="model-upload-panel" className="flex flex-col items-center justify-center border-2 border-dashed rounded-2xl p-4 hover:bg-muted/50 cursor-pointer transition-all">
                         <Upload className="w-6 h-6 text-muted-foreground mb-2" />
-                        <span className="text-xs font-medium">Upload {activeItem.type === 'ai_agent' ? 'GLB' : 'FBX'} Asset</span>
+                        <span className="text-xs font-medium">Upload Model Asset</span>
                       </label>
                     </div>
                   )}
